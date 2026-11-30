@@ -12,7 +12,7 @@ Germany and South Australia, or your own price file.
 
 **[Open the live demo](https://baizakisaev.com/ai-grid-trader)**
 
-[![The AI trading two days of German prices: it buys in the cheap hours and sells into the peaks, while its profit and the gain over a rule-based bot count up](docs/demo.gif)](https://baizakisaev.com/ai-grid-trader)
+[![The AI trading two days of German prices: it buys in the cheap night hours, sells into the Thursday evening peak and holds power ready for grid services in between, while its profit and the gain over a rule-based bot count up](docs/demo.gif)](https://baizakisaev.com/ai-grid-trader)
 
 **[Read the case study](https://baizakisaev.com/ai-grid-trader-case-study)**: the problem, the approach, results on a full year of real prices, and a guide to every feature.
 
