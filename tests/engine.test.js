@@ -246,6 +246,78 @@ test("lifetime: a tax credit lowers the upfront cost but O&M stays on the full i
   assert.ok(credit.irr > full.irr, "higher IRR");
 });
 
+test("lifetime with NREL's model: health follows the fade curve, and each batch of new cells ages from new", () => {
+  const fade = Float64Array.from({ length: 16 }, (_, y) => 1 - 0.03 * y);      // new cells lose 3% a year
+  const r = E.lifetime({ ...LIFE_BASE, fade });
+  for (let y = 0; y < 6; y++) assert.ok(Math.abs(r.rows[y].healthEnd - fade[y + 1]) < 1e-12, `year ${y + 1} follows the curve`);
+  assert.equal(r.firstAug, 7, "first new cells when health ends year 7 at 79%");
+  assert.ok(Math.abs(r.rows[6].aug - 0.21 * LIFE_BASE.capKWh * LIFE_BASE.augCost * 0.97 ** 6) < 1e-6, "pays for the 21% replaced");
+  // Year 8: the original cells at 76%, plus the new 21% of capacity a year old (97% of new).
+  assert.ok(Math.abs(r.rows[7].healthEnd - (0.76 + 0.21 * 0.97)) < 1e-12, `year 8 health ${r.rows[7].healthEnd}`);
+});
+
+// ---------------------------------------------------------------------------- battery ageing (NREL's LFP model)
+// Reference values from NREL's own code: BLAST-Lite 1.1.3, Lfp_Gr_250AhPrismatic(degradation_scalar=1.25)
+// .simulate_battery_life(..., threshold_time=15, is_conserve_energy_throughput=False) at 25 °C, on the
+// same charge paths (battery-wear/README.md compares real years too).
+test("battery ageing: the port matches NREL's BLAST-Lite on reference charge paths", () => {
+  const T = 365 * E.STEPS_PER_DAY, cap = 100;
+  const rest = (mwh) => new Float64Array(T).fill(mwh);
+  const daily = new Float64Array(T);                     // charge 10%→90% at 0.25 C from 00:00, discharge from 12:00
+  for (let t = 0, x = 50; t < T; t++) {
+    const k = t % E.STEPS_PER_DAY;
+    if (k < 16) x = Math.min(90, x + 6.25); else if (k >= 48 && k < 64) x = Math.max(10, x - 6.25);
+    daily[t] = x;
+  }
+  const cases = [
+    ["resting at 50%", rest(50), 50, [0.98758, 0.9711, 0.95839, 0.94851]],
+    ["resting at 90%", rest(90), 90, [0.98111, 0.95604, 0.93672, 0.92168]],
+    ["one 10–90% cycle a day", daily, 50, [0.97507, 0.92368, 0.87594, 0.83561]],
+  ];
+  for (const [label, soc, start, want] of cases) {
+    const curve = E.ageCurve(E.ageingDays(soc, start, cap, 25), 15, 25);
+    [1, 5, 10, 15].forEach((y, i) => assert.ok(Math.abs(curve[y] - want[i]) < 5e-4,
+      `${label}, year ${y}: ${curve[y].toFixed(5)} vs NREL ${want[i]}`));
+  }
+});
+
+test("battery ageing: sitting charged and heat cost more; prices follow NREL's model", () => {
+  const b = { ...DEFAULT_BATTERY, wm: "nrel", temp: 25, aug: 120, life: 15 }, g = E.socGrid(b);
+  const hc = E.holdCosts(b, g);
+  assert.equal(hc[g.lo], 0, "no extra cost at the lowest allowed charge");
+  for (let s = g.lo + 1; s <= g.hi; s++) assert.ok(hc[s] >= hc[s - 1] - 1e-12, "never cheaper to hold more charge");
+  assert.ok(hc[g.hi] > 0);
+  assert.ok(E.holdCosts({ ...b, temp: 35 }, g)[g.hi] > 1.5 * hc[g.hi], "calendar ageing is much faster at 35 °C");
+  assert.equal(E.holdCosts({ ...b, wm: "flat" }, g), null, "no holding cost with the flat model");
+  const life = E.cycleLife(b);
+  assert.ok(life > 5000 && life < 9000, `cycle life ${life}`);
+  // The cycle life is where a fresh pack cycling about once a day over the window has lost 20% to cycling.
+  const k = E.PACK_FADE * E.kCyc(0.8, 1 / 12, 298.15);
+  assert.ok(Math.abs(k * life ** E.LFP.pcyc - 0.2) < 1e-12);
+});
+
+test("battery ageing: the agent prices sitting charged, and the ledger charges every strategy for it", () => {
+  for (const key of Object.keys(MARKETS)) {
+    const m = MARKETS[key];
+    const prices = Float64Array.from(m.prices.slice(m.typical * 96, m.typical * 96 + E.N));
+    const nrel = { ...DEFAULT_BATTERY, wear: 400, wm: "nrel", temp: 25, aug: 150, life: 15 };
+    const w = E.runWindow(prices, nrel, { mode: "forecast", fe: 20, seed: 3 }), g = w.g, hc = E.holdCosts(nrel, g);
+    for (const [who, res] of [["AI", w.ai], ["hindsight", w.hind], ["bot", w.bot]]) {
+      let hold = 0;
+      for (let t = 0; t < E.N; t++) hold += hc[Math.round(res.soc[t] / g.delta)];
+      assert.ok(Math.abs(res.holdWear - hold) < 1e-6, `${key} ${who}: holding cost adds up`);
+      assert.ok(Math.abs(res.wear - (res.cycles * nrel.wear + hold)) < 1e-6, `${key} ${who}: wear = cycling + holding`);
+      const sum = res.stepNet.reduce((a, v) => a + v, 0);
+      assert.ok(Math.abs(sum - res.net) < 1e-6 * (1 + Math.abs(res.net)), `${key} ${who}: step profits add up`);
+      assert.equal(res.ageing.length, 2 * 4, "two days of ageing stressors");
+    }
+    // The best plan priced with NREL's model beats the best flat-priced plan, scored the NREL way.
+    const flat = E.runWindow(prices, { ...nrel, wm: "flat" }, { mode: "hindsight" }).hind;
+    const rescored = E.settle(prices, { moves: flat.moves, soc: flat.soc }, nrel, g, w.meanP, null);
+    assert.ok(objective(w.hind, nrel) >= objective(rescored, nrel) - tol(prices, nrel), `${key}: pricing holding never hurts`);
+  }
+});
+
 // ---------------------------------------------------------------------------- why this trade?
 test("every AI trade can be explained with consistent numbers", () => {
   const b = DEFAULT_BATTERY;

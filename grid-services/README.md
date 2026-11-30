@@ -7,7 +7,9 @@ all year. Now the agent decides **every hour how much power to hold back**, from
 energy and service prices and under each market's rules, and is scored on what actually happened.
 
 Every result here counts **trading plus grid services, after battery wear**, against a hindsight
-maximum that chooses both together.
+maximum that chooses both together. Wear here is the flat cost per cycle the demo used at the time;
+with NREL's cell-ageing model, now the default ([battery-wear/](../battery-wear/README.md)), the hourly
+agent's shares of the maximum are unchanged (94%, 58%, 84% and 65%).
 
 ## The model
 

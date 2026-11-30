@@ -39,6 +39,10 @@ first visit.
   Q-iteration) trained on the same price history earned 2–26 points less than dynamic programming on
   the forecast, in all four markets, and in Texas its result swung with the random seed alone. See
   [the RL write-up](rl/README.md).
+- **Battery wear from a cell-ageing model.** Wear follows NREL's ageing model for grid-scale LFP
+  cells (ported and checked against NREL's code to within 0.3 points of capacity over 15 years):
+  sitting charged, heat, depth and rate all cost capacity. The agent prices cycling and time spent
+  charged, and the 15-year books run the full model. See [the battery-wear write-up](battery-wear/README.md).
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
 - **The whole business case:** capacity payments and co-located solar on top of trading and grid
@@ -53,12 +57,12 @@ trained forecast (`node tools/case_study_numbers.js`):
 
 | Market | AI: trading + grid services | From grid services | Of hindsight max | Rule-based bot | ROI, all streams |
 |---|---|---|---|---|---|
-| California | $1.62M | $1.35M | 94% | −$0.05M | 15.9% |
-| Texas | $1.06M | $0.88M | 58% | +$0.10M | 5.4% |
-| Germany | €3.69M | €2.51M | 84% | +€0.08M | 18.0% |
-| South Australia | A$5.91M | A$0.39M | 65% | +A$1.33M | 15.3% |
+| California | $1.58M | $1.34M | 94% | −$0.08M | 15.7% |
+| Texas | $1.04M | $0.87M | 58% | +$0.07M | 5.3% |
+| Germany | €3.66M | €2.50M | 84% | +€0.07M | 17.8% |
+| South Australia | A$5.89M | A$0.39M | 65% | +A$1.29M | 15.3% |
 
-Revenue is after battery wear. The AI chooses its grid-services share every hour; the bot holds a
+Revenue is after battery wear, from NREL's cell-ageing model at 25 °C. The AI chooses its grid-services share every hour; the bot holds a
 fixed 20% (none in South Australia). "All streams" adds capacity payments (California only). The
 forecasts are out of sample; results are illustrative, and past prices don't guarantee future revenue.
 
@@ -119,6 +123,8 @@ test. The portfolio publishes the files listed in `publish.json` on the site eve
   instead of solved
 - [Grid services, chosen every hour](grid-services/README.md): market rules, results against fixed
   shares, and when a better forecast did worse
+- [Battery wear from a cell-ageing model](battery-wear/README.md): NREL's LFP model, the check
+  against NREL's code, and what pricing wear properly changes
 
 ## Author
 

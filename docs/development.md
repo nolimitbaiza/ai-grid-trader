@@ -84,7 +84,10 @@ books match the engine's (`socGrid()` and `settle()`, run in Node.js), its state
 prices, its hourly hindsight optimum matches the engine's on hourly prices, and on a known daily
 pattern it learns over 80% of what exact dynamic programming earns.
 - Lifetime: matches a hand-calculated NPV, IRR and payback; more cycling means earlier new cells;
-  a tax credit lowers the upfront cost but not O&M.
+  a tax credit lowers the upfront cost but not O&M; with NREL's model, health follows its fade curve
+  and each batch of new cells ages from new.
+- Battery ageing: the port of NREL's LFP model matches NREL's BLAST-Lite on reference charge paths;
+  sitting charged and heat cost more; the agent prices both, and every strategy is charged for both.
 - Every AI trade can be explained, with consistent numbers.
 
 GitHub runs these on every push (see the **Actions** tab), together with the portfolio's site
@@ -118,7 +121,13 @@ python tools/build_services.py raw-2024 data/history/2024 --year 2024 --all-days
 python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
 python -m rl.agent && node rl/evaluate.js                                     # the RL comparison (~15 min)
 node grid-services/backtest.js                                                # grid services: hourly vs. fixed (~6 min)
+node battery-wear/analysis.js                                                 # NREL's wear model vs. flat (a few minutes)
 ```
+
+To check the port of NREL's ageing model against NREL's own code (BLAST-Lite), see
+[battery-wear/README.md](../battery-wear/README.md#reproduce): `battery-wear/paths.js` writes the
+charge paths to `battery-wear/paths.json` (not committed) and `check_blast.py` writes
+`battery-wear/validation.json`.
 
 Texas (ERCOT) can't be downloaded by a script: ERCOT's site and API turn automated requests away.
 Download its two yearly files by hand from [ercot.com/mktinfo/prices](https://www.ercot.com/mktinfo/prices)
@@ -147,6 +156,8 @@ forecast/                   Price forecasting in Python: features, models, walk-
 rl/                         A reinforcement-learning agent compared with the DP agent (rl/README.md)
 grid-services/              Grid services chosen every hour vs. fixed shares: backtest and results
                             (grid-services/README.md)
+battery-wear/               NREL's cell-ageing model vs. a flat cost per cycle: analysis, the check
+                            against NREL's code, and results (battery-wear/README.md)
 assets/vendor/              Plotly.js (bundled for offline use)
 assets/img/, assets/video/  The demo loop and chart replay (light and dark) and the phone stills
 assets/og.png, og-case-study.png  Link-preview images (the demo; the case study)

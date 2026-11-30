@@ -72,9 +72,9 @@ CASE = """<!doctype html><html><head><meta charset="utf-8"><style>
   <p class="kicker"><b>Case study</b> · AI Grid Trader</p>
   <h1>Teaching a grid battery <span>when not to trade</span>.</h1>
   <div class="stats">
-    <div class="stat"><b>€3.69M</b><span>a year on German prices from trading and grid services, after wear</span></div>
+    <div class="stat"><b>€3.66M</b><span>a year on German prices from trading and grid services, after wear</span></div>
     <div class="stat"><b>84%</b><span>of the perfect-hindsight maximum, planning on trained forecasts</span></div>
-    <div class="stat"><b class="pos">+€3.61M</b><span>more than a rule-based bot on the same prices</span></div>
+    <div class="stat"><b class="pos">+€3.59M</b><span>more than a rule-based bot on the same prices</span></div>
   </div>
   <div class="by">{avatar}<div>Baizak Isaev <span>· baizakisaev.com</span></div></div>
   <span class="bolt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M13.5 2 5 14h5.5L9 22l8.5-12H12z" fill="currentColor"/></svg></span>

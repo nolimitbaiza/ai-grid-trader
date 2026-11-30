@@ -1,0 +1,612 @@
+{
+ "year": 2025,
+ "markets": {
+  "caiso": {
+   "label": "California",
+   "cur": "$",
+   "wearNrel": 450,
+   "wearFlat": 500,
+   "cycleLife": 6696,
+   "nrel": {
+    "ai": {
+     "total": 1584051,
+     "trading": 241725,
+     "wear": 73169,
+     "holdWear": 41177,
+     "cycles": 71,
+     "meanSoc": 52.9,
+     "hoursHigh": 4913,
+     "npv": 3707987,
+     "irr": 11,
+     "newCells": 0,
+     "health15": 91.5
+    },
+    "bot": {
+     "total": -77053,
+     "trading": -378378,
+     "wear": 237161,
+     "holdWear": 44370,
+     "cycles": 428,
+     "meanSoc": 56.9,
+     "hoursHigh": 4694,
+     "npv": -9639225,
+     "irr": -2.1,
+     "newCells": 1,
+     "health15": 96.9
+    }
+   },
+   "flat": {
+    "ai": {
+     "total": 1615359,
+     "trading": 264547,
+     "wear": 33464,
+     "holdWear": 0,
+     "cycles": 67,
+     "meanSoc": 55.8,
+     "hoursHigh": 5799,
+     "npv": 3567162,
+     "irr": 10.9,
+     "newCells": 0,
+     "health15": 81.7
+    },
+    "bot": {
+     "total": -54104,
+     "trading": -355430,
+     "wear": 214213,
+     "holdWear": 0,
+     "cycles": 428,
+     "meanSoc": 56.9,
+     "hoursHigh": 4694,
+     "npv": -10162978,
+     "irr": -2.3,
+     "newCells": 1,
+     "health15": 85.4
+    }
+   },
+   "blind": {
+    "total": 1577850,
+    "trading": 231043,
+    "wear": 73420,
+    "holdWear": 42553,
+    "cycles": 69,
+    "meanSoc": 55.6,
+    "hoursHigh": 5748,
+    "npv": 3660391,
+    "irr": 11,
+    "newCells": 0,
+    "health15": 91.5
+   },
+   "spread": [
+    {
+     "z": -2,
+     "scale": 0.875,
+     "npv": 3732010,
+     "newCells": 0,
+     "botNpv": -8880366,
+     "botNewCells": 0
+    },
+    {
+     "z": -1,
+     "scale": 1.0625,
+     "npv": 3719616,
+     "newCells": 0,
+     "botNpv": -8865092,
+     "botNewCells": 0
+    },
+    {
+     "z": 0,
+     "scale": 1.25,
+     "npv": 3707987,
+     "newCells": 0,
+     "botNpv": -9639225,
+     "botNewCells": 1
+    },
+    {
+     "z": 1,
+     "scale": 1.4375,
+     "npv": 3696967,
+     "newCells": 0,
+     "botNpv": -9759311,
+     "botNewCells": 1
+    },
+    {
+     "z": 2,
+     "scale": 1.625,
+     "npv": 3686449,
+     "newCells": 0,
+     "botNpv": -9936411,
+     "botNewCells": 1
+    }
+   ],
+   "calibration": {
+    "ai": {
+     "billed": 1097534,
+     "used": 1065583,
+     "ratio": 1.03
+    },
+    "bot": {
+     "billed": 3557414,
+     "used": 3119186,
+     "ratio": 1.14
+    }
+   }
+  },
+  "ercot": {
+   "label": "Texas",
+   "cur": "$",
+   "wearNrel": 450,
+   "wearFlat": 500,
+   "cycleLife": 6696,
+   "nrel": {
+    "ai": {
+     "total": 1037910,
+     "trading": 164811,
+     "wear": 54818,
+     "holdWear": 26942,
+     "cycles": 62,
+     "meanSoc": 35,
+     "hoursHigh": 1421,
+     "npv": -13911136,
+     "irr": -7.5,
+     "newCells": 0,
+     "health15": 93
+    },
+    "bot": {
+     "total": 74244,
+     "trading": -117193,
+     "wear": 255106,
+     "holdWear": 48061,
+     "cycles": 460,
+     "meanSoc": 60.8,
+     "hoursHigh": 5142,
+     "npv": -21352533,
+     "irr": null,
+     "newCells": 1,
+     "health15": 95.2
+    }
+   },
+   "flat": {
+    "ai": {
+     "total": 1058652,
+     "trading": 183375,
+     "wear": 29953,
+     "holdWear": 0,
+     "cycles": 60,
+     "meanSoc": 43.6,
+     "hoursHigh": 2671,
+     "npv": -14010593,
+     "irr": -7.7,
+     "newCells": 0,
+     "health15": 82
+    },
+    "bot": {
+     "total": 99300,
+     "trading": -92137,
+     "wear": 230050,
+     "holdWear": 0,
+     "cycles": 460,
+     "meanSoc": 60.8,
+     "hoursHigh": 5142,
+     "npv": -21806787,
+     "irr": null,
+     "newCells": 1,
+     "health15": 82.3
+    }
+   },
+   "blind": {
+    "total": 1035579,
+    "trading": 164762,
+    "wear": 64157,
+    "holdWear": 35592,
+    "cycles": 63,
+    "meanSoc": 44.4,
+    "hoursHigh": 2729,
+    "npv": -13862837,
+    "irr": -7.4,
+    "newCells": 0,
+    "health15": 92.2
+   },
+   "spread": [
+    {
+     "z": -2,
+     "scale": 0.875,
+     "npv": -13897165,
+     "newCells": 0,
+     "botNpv": -20485262,
+     "botNewCells": 0
+    },
+    {
+     "z": -1,
+     "scale": 1.0625,
+     "npv": -13904365,
+     "newCells": 0,
+     "botNpv": -21185405,
+     "botNewCells": 1
+    },
+    {
+     "z": 0,
+     "scale": 1.25,
+     "npv": -13911136,
+     "newCells": 0,
+     "botNpv": -21352533,
+     "botNewCells": 1
+    },
+    {
+     "z": 1,
+     "scale": 1.4375,
+     "npv": -13917566,
+     "newCells": 0,
+     "botNpv": -21488244,
+     "botNewCells": 1
+    },
+    {
+     "z": 2,
+     "scale": 1.625,
+     "npv": -13923714,
+     "newCells": 0,
+     "botNpv": -21623642,
+     "botNewCells": 1
+    }
+   ],
+   "calibration": {
+    "ai": {
+     "billed": 822274,
+     "used": 846659,
+     "ratio": 0.97
+    },
+    "bot": {
+     "billed": 3826589,
+     "used": 3326078,
+     "ratio": 1.15
+    }
+   }
+  },
+  "de": {
+   "label": "Germany",
+   "cur": "€",
+   "wearNrel": 350,
+   "wearFlat": 400,
+   "cycleLife": 6696,
+   "nrel": {
+    "ai": {
+     "total": 3656828,
+     "trading": 1157552,
+     "wear": 82663,
+     "holdWear": 28103,
+     "cycles": 156,
+     "meanSoc": 46.2,
+     "hoursHigh": 3646,
+     "npv": 8236579,
+     "irr": 14.2,
+     "newCells": 0,
+     "health15": 88.2
+    },
+    "bot": {
+     "total": 67028,
+     "trading": -564945,
+     "wear": 212101,
+     "holdWear": 38081,
+     "cycles": 497,
+     "meanSoc": 60.4,
+     "hoursHigh": 5067,
+     "npv": -21227581,
+     "irr": null,
+     "newCells": 1,
+     "health15": 93.3
+    }
+   },
+   "flat": {
+    "ai": {
+     "total": 3690900,
+     "trading": 1180444,
+     "wear": 60729,
+     "holdWear": 0,
+     "cycles": 152,
+     "meanSoc": 48,
+     "hoursHigh": 3826,
+     "npv": 7507547,
+     "irr": 13.8,
+     "newCells": 1,
+     "health15": 98.5
+    },
+    "bot": {
+     "total": 80249,
+     "trading": -551724,
+     "wear": 198880,
+     "holdWear": 0,
+     "cycles": 497,
+     "meanSoc": 60.4,
+     "hoursHigh": 5067,
+     "npv": -21578316,
+     "irr": -42.1,
+     "newCells": 1,
+     "health15": 81.4
+    }
+   },
+   "blind": {
+    "total": 3671165,
+    "trading": 1171713,
+    "wear": 84226,
+    "holdWear": 29458,
+    "cycles": 156,
+    "meanSoc": 47.9,
+    "hoursHigh": 3793,
+    "npv": 8356020,
+    "irr": 14.3,
+    "newCells": 0,
+    "health15": 88.1
+   },
+   "spread": [
+    {
+     "z": -2,
+     "scale": 0.875,
+     "npv": 8372239,
+     "newCells": 0,
+     "botNpv": -20446706,
+     "botNewCells": 0
+    },
+    {
+     "z": -1,
+     "scale": 1.0625,
+     "npv": 8302488,
+     "newCells": 0,
+     "botNpv": -21071053,
+     "botNewCells": 1
+    },
+    {
+     "z": 0,
+     "scale": 1.25,
+     "npv": 8236579,
+     "newCells": 0,
+     "botNpv": -21227581,
+     "botNewCells": 1
+    },
+    {
+     "z": 1,
+     "scale": 1.4375,
+     "npv": 8173782,
+     "newCells": 0,
+     "botNpv": -21333286,
+     "botNewCells": 1
+    },
+    {
+     "z": 2,
+     "scale": 1.625,
+     "npv": 8113587,
+     "newCells": 0,
+     "botNpv": -21439086,
+     "botNewCells": 1
+    }
+   ],
+   "calibration": {
+    "ai": {
+     "billed": 1239949,
+     "used": 1249526,
+     "ratio": 0.99
+    },
+    "bot": {
+     "billed": 3181519,
+     "used": 2826177,
+     "ratio": 1.13
+    }
+   },
+   "temperature": [
+    {
+     "temp": 15,
+     "cycleLife": 4921,
+     "wearPrice": 500,
+     "holdPerDay": 83,
+     "total": 3629832,
+     "trading": 1099559,
+     "wear": 88829,
+     "holdWear": 15334,
+     "cycles": 147,
+     "meanSoc": 47.2,
+     "hoursHigh": 3681,
+     "npv": 8142284,
+     "irr": 14.1,
+     "newCells": 0,
+     "health15": 88.9
+    },
+    {
+     "temp": 20,
+     "cycleLife": 5756,
+     "wearPrice": 400,
+     "holdPerDay": 114,
+     "total": 3645654,
+     "trading": 1137177,
+     "wear": 82618,
+     "holdWear": 21113,
+     "cycles": 154,
+     "meanSoc": 47.1,
+     "hoursHigh": 3682,
+     "npv": 8186996,
+     "irr": 14.1,
+     "newCells": 0,
+     "health15": 88.6
+    },
+    {
+     "temp": 25,
+     "cycleLife": 6696,
+     "wearPrice": 350,
+     "holdPerDay": 155,
+     "total": 3656828,
+     "trading": 1157552,
+     "wear": 82663,
+     "holdWear": 28103,
+     "cycles": 156,
+     "meanSoc": 46.2,
+     "hoursHigh": 3646,
+     "npv": 8236579,
+     "irr": 14.2,
+     "newCells": 0,
+     "health15": 88.2
+    },
+    {
+     "temp": 30,
+     "cycleLife": 7751,
+     "wearPrice": 300,
+     "holdPerDay": 209,
+     "total": 3662396,
+     "trading": 1172024,
+     "wear": 84994,
+     "holdWear": 37612,
+     "cycles": 158,
+     "meanSoc": 45.8,
+     "hoursHigh": 3603,
+     "npv": 8225721,
+     "irr": 14.2,
+     "newCells": 0,
+     "health15": 87.2
+    },
+    {
+     "temp": 35,
+     "cycleLife": 8929,
+     "wearPrice": 250,
+     "holdPerDay": 279,
+     "total": 3676963,
+     "trading": 1199488,
+     "wear": 89717,
+     "holdWear": 49152,
+     "cycles": 162,
+     "meanSoc": 44.8,
+     "hoursHigh": 3473,
+     "npv": 8265164,
+     "irr": 14.2,
+     "newCells": 0,
+     "health15": 85.6
+    }
+   ]
+  },
+  "sa": {
+   "label": "South Australia",
+   "cur": "A$",
+   "wearNrel": 800,
+   "wearFlat": 900,
+   "cycleLife": 6696,
+   "nrel": {
+    "ai": {
+     "total": 5893671,
+     "trading": 5505821,
+     "wear": 353464,
+     "holdWear": 49643,
+     "cycles": 380,
+     "meanSoc": 38.8,
+     "hoursHigh": 2419,
+     "npv": 5243886,
+     "irr": 10.3,
+     "newCells": 0,
+     "health15": 80.8
+    },
+    "bot": {
+     "total": 1289594,
+     "trading": 1289594,
+     "wear": 389477,
+     "holdWear": 77268,
+     "cycles": 390,
+     "meanSoc": 56.9,
+     "hoursHigh": 4618,
+     "npv": -30584693,
+     "irr": -11.4,
+     "newCells": 0,
+     "health15": 79
+    }
+   },
+   "flat": {
+    "ai": {
+     "total": 5909624,
+     "trading": 5517987,
+     "wear": 338700,
+     "holdWear": 0,
+     "cycles": 376,
+     "meanSoc": 39.3,
+     "hoursHigh": 2455,
+     "npv": 3791617,
+     "irr": 9.6,
+     "newCells": 1,
+     "health15": 86.5
+    },
+    "bot": {
+     "total": 1327836,
+     "trading": 1327836,
+     "wear": 351234,
+     "holdWear": 0,
+     "cycles": 390,
+     "meanSoc": 56.9,
+     "hoursHigh": 4618,
+     "npv": -32433857,
+     "irr": -13.5,
+     "newCells": 1,
+     "health15": 86.2
+    }
+   },
+   "blind": {
+    "total": 5894636,
+    "trading": 5507464,
+    "wear": 355205,
+    "holdWear": 50713,
+    "cycles": 381,
+    "meanSoc": 39.4,
+    "hoursHigh": 2463,
+    "npv": 5241866,
+    "irr": 10.3,
+    "newCells": 0,
+    "health15": 80.7
+   },
+   "spread": [
+    {
+     "z": -2,
+     "scale": 0.875,
+     "npv": 6319839,
+     "newCells": 0,
+     "botNpv": -30251950,
+     "botNewCells": 0
+    },
+    {
+     "z": -1,
+     "scale": 1.0625,
+     "npv": 5767066,
+     "newCells": 0,
+     "botNpv": -30423147,
+     "botNewCells": 0
+    },
+    {
+     "z": 0,
+     "scale": 1.25,
+     "npv": 5243886,
+     "newCells": 0,
+     "botNpv": -30584693,
+     "botNewCells": 0
+    },
+    {
+     "z": 1,
+     "scale": 1.4375,
+     "npv": 3886036,
+     "newCells": 1,
+     "botNpv": -31928732,
+     "botNewCells": 1
+    },
+    {
+     "z": 2,
+     "scale": 1.625,
+     "npv": 3634102,
+     "newCells": 1,
+     "botNpv": -32128551,
+     "botNewCells": 1
+    }
+   ],
+   "calibration": {
+    "ai": {
+     "billed": 5301964,
+     "used": 4730975,
+     "ratio": 1.12
+    },
+    "bot": {
+     "billed": 5842148,
+     "used": 5185545,
+     "ratio": 1.13
+    }
+   }
+  }
+ }
+}

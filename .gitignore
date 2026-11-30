@@ -5,3 +5,6 @@ venv/
 .streamlit/secrets.toml
 .DS_Store
 Thumbs.db
+
+# Charge paths for the BLAST-Lite check (battery-wear/paths.js writes them; large)
+battery-wear/paths.json

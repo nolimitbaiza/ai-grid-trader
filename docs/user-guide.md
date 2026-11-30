@@ -20,6 +20,7 @@ For a description of every feature and setting, see the guide in the
 | Explain a decision | Click any ▲ or ▼ on the chart, or **explain the first trade** below it |
 | Make the point about battery health | Drag **Wear cost per cycle** to $0 and watch the AI start micro-cycling |
 | Talk beyond trading | Scroll to **Revenue streams** and **Battery lifetime** |
+| Show what wear really costs | On **Battery lifetime**, switch *Wear model* between *NREL cell model* and *Flat per cycle*, or drag **Cell temperature** on the same card and watch the health chart |
 | Show what deciding hourly is worth | On **Revenue streams**, switch *Grid services* from *Chosen hourly* to *Fixed share* and back |
 | Run it on a prospect's own prices | **Upload CSV** ([format](#uploading-a-csv)) |
 | Leave a one-page business case | **Business case** → enter their name → *Save as PDF* in the print window |
