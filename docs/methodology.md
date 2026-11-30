@@ -32,13 +32,26 @@ retrained every month (walk-forward). It was chosen over a naive forecast and gr
 by what the agent earned on each in 2024 and 2025, not by forecast error; method and results are in
 [forecast/README.md](../forecast/README.md).
 
+**Grid services, chosen every hour.** Each hour (in Germany, each 4-hour block) the agent also
+decides how much of its power to hold back for frequency services: none, part or all of it. Power
+held back is paid per MW per hour for being available, can't be traded, and narrows the charge
+window, so the battery always keeps enough energy and room to deliver it for as long as the market
+requires (60 minutes in California, 30 in Texas, 15 for Germany's FCR, 10 in South Australia).
+Day-ahead markets commit the next day's blocks at the bid deadline the day before (10:00 in
+California and Texas, 08:00 in Germany); South Australia decides each hour as it starts. The
+agent plans on the energy forecast and a service-price forecast (the same hour's average over the
+past week), with dynamic programming inside each block and across blocks. The *Grid services*
+switch on the Revenue streams card can hold a fixed share instead. Rules, results against fixed
+shares and limits are in [grid-services/README.md](../grid-services/README.md).
+
 **Simulated forecast** (a what-if, and the only option for simulated markets). The actual prices
 with a controlled error: it misses short spikes, flattens peaks and dips further ahead, and adds
 correlated noise; the **Forecast error** slider sets how wrong it is. The *Of hindsight maximum*
 figure compares either with perfect hindsight, the number a technical buyer will ask for.
 
-The **rule-based bot** buys below the 3-hour average and sells above it. All three strategies are
-scored with the same accounting.
+The **rule-based bot** buys below the 3-hour average and sells above it, and holds the fixed share
+of power for grid services all year. All three strategies are scored with the same accounting, on
+trading plus grid services; perfect hindsight chooses trades and grid services together.
 
 ## Real market data
 
@@ -61,15 +74,18 @@ year in the background (a few seconds), re-planning every hour on the trained fo
 Annual revenue, ROI and payback come from this, not from scaling up 48 hours. With the default
 100 MWh / 25 MW battery on 2025 prices (`node tools/case_study_numbers.js`):
 
-| Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
-|---|---|---|---|---|---|
-| California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $0.73M | 61% | −$0.09M | 3.7% | 4.7% |
-| Germany | €2.48M | 93% | −€0.55M | 12.1% | 15.2% |
-| South Australia | A$5.70M | 65% | +A$1.33M | 14.8% | 14.8% |
+| Market | AI trading | AI grid services | Power held on average | Of hindsight max | Rule-based bot | ROI, all streams |
+|---|---|---|---|---|---|---|
+| California | $0.26M | $1.35M | 22.8 MW | 94% | −$0.05M | 15.9% |
+| Texas | $0.18M | $0.88M | 23.4 MW | 58% | +$0.10M | 5.4% |
+| Germany | €1.18M | €2.51M | 20.3 MW | 84% | +€0.08M | 18.0% |
+| South Australia | A$5.52M | A$0.39M | 8.2 MW | 65% | +A$1.33M | 15.3% |
 
-Revenue is after battery wear. "All streams" adds grid services and capacity payments
-([below](#revenue-streams)); ROI is on the installed cost after any tax credit.
+Revenue is after battery wear. The rule-based bot's figure is its trading plus the fixed share's
+grid services. "All streams" adds capacity payments ([below](#revenue-streams)); ROI is on the
+installed cost after any tax credit. Trading alone, with a fixed 20% held back (`node
+tools/case_study_numbers.js --fixed`), the agent earns $0.87M, $0.73M, €2.48M and A$5.70M: 95%,
+61%, 93% and 65% of the trading-only maximum.
 
 The 48-hour chart opens on a representative window (the median price spread of the year), not a
 cherry-picked one; any other day can be picked from the date menu.
@@ -98,8 +114,10 @@ at that moment (in forecast mode, its hourly re-plan and the forecast it had the
 
 Energy trading is only one way a battery earns. The **Revenue streams** section adds:
 
-- **Grid services:** part of the power is kept back for frequency services, paid per MW per hour
-  of availability. Reserved power can't be traded, and both simulations account for that.
+- **Grid services:** power held back for frequency services, paid per MW per hour of
+  availability (95%). Choosing hourly, the AI decides how much every hour ([above](#how-the-agent-decides));
+  with a fixed share, it holds the *Fixed share for grid services* all year, as the rule-based bot
+  always does. Power held back can't be traded, and both simulations account for that.
 - **Capacity payments:** paid per kW per year for being available at peak; counted in full for a
   4-hour battery, proportionally less for shorter ones.
 - **Co-located solar:** panels at 1.3× their inverter rating clip on sunny middays; a DC-coupled
@@ -107,8 +125,8 @@ Energy trading is only one way a battery earns. The **Revenue streams** section 
   Clipping alone adds little; the bigger real benefits of pairing with solar (shared grid
   connection, tax credits) aren't modelled.
 
-**Grid-services prices default to real 2025 averages** for products a battery can sell with the
-same reserved megawatt:
+**Grid-services prices are every hour of 2025** for products a battery can sell with the same
+megawatt held back; the *Grid services price* slider scales them, and starts at the year's average:
 
 | Market | Product | 2025 average, per MW per hour | Source |
 |---|---|---|---|
@@ -117,8 +135,10 @@ same reserved megawatt:
 | Germany | FCR (primary frequency reserve) | €15.2 (aFRR up + down: €33.6) | regelleistung.net |
 | South Australia | Six contingency FCAS markets combined (raise and lower, 6 s / 60 s / 5 min) | A$5.6 | AEMO |
 
-In South Australia no power is reserved by default, because trading pays far more there. Prices
-tend to fall as more batteries join these small markets. **Capacity payments are an illustrative
+In South Australia the fixed share is none by default, because trading pays far more there;
+choosing hourly, the AI still holds 8 MW on average: all its power in 28% of hours and none in 64%,
+more on days when FCAS prices are high. Prices tend to
+fall as more batteries join these small markets. **Capacity payments are an illustrative
 assumption:** California pays for capacity through resource adequacy contracts, whose prices vary
 widely; Texas (an energy-only market), Germany and Australia's NEM have no capacity payment.
 
@@ -156,10 +176,10 @@ AI agent:
 
 | Market | Revenue per year | Lifetime value (NPV) | IRR | Payback |
 |---|---|---|---|---|
-| California (30% tax credit) | $2.67M | −$0.8M | 7.3% | 8.5 years |
-| Texas (30% tax credit) | $0.93M | −$15.7M | −12.8% | Not within 15 years |
-| Germany | €3.12M | +€2.0M | 9.6% | 7.5 years |
-| South Australia | A$5.70M | +A$1.8M | 8.8% | 7.8 years |
+| California (30% tax credit) | $3.12M | +$3.6M | 10.9% | 7.2 years |
+| Texas (30% tax credit) | $1.06M | −$14.0M | −7.7% | Not within 15 years |
+| Germany | €3.69M | +€7.5M | 13.8% | 6.1 years |
+| South Australia | A$5.91M | +A$3.8M | 9.6% | 7.4 years |
 
 The rule-based bot loses money over the project life in all four markets. Installed cost, the tax
 credit, and the services and capacity prices are the big levers; set them to your own numbers.

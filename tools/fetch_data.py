@@ -91,9 +91,11 @@ if SERVICES:
 
     print("South Australia FCAS (AEMO MMSDM archive)", flush=True)
     for m in range(1, 13):
+        # Archives before August 2024 have an older file name.
+        name = (f"PUBLIC_ARCHIVE%23DISPATCHPRICE%23FILE01%23{YEAR}{m:02d}010000.zip" if (YEAR, m) >= (2024, 8)
+                else f"PUBLIC_DVD_DISPATCHPRICE_{YEAR}{m:02d}010000.zip")
         get(f"https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/{YEAR}/MMSDM_{YEAR}_{m:02d}/"
-            f"MMSDM_Historical_Data_SQLLoader/DATA/PUBLIC_ARCHIVE%23DISPATCHPRICE%23FILE01%23{YEAR}{m:02d}010000.zip",
-            f"aemo_{m:02d}.zip", 1, is_zip)
+            f"MMSDM_Historical_Data_SQLLoader/DATA/{name}", f"aemo_{m:02d}.zip", 1, is_zip)
 
     print("Germany FCR and aFRR (regelleistung.net)", flush=True)
     d = date(YEAR, 1, 1)

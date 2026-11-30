@@ -263,3 +263,127 @@ test("every AI trade can be explained with consistent numbers", () => {
     }
   }
 });
+
+// ---------------------------------------------------------------------------- grid services, chosen hourly
+for (const key of Object.keys(MARKETS)) require(path.join(__dirname, "..", "assets", "data", `services-${key}.js`));
+require(path.join(__dirname, "..", "assets", "data", "services.js"));
+const SERVICE_PRICES = global.window.GRID_SERVICE_PRICES;
+// Synthetic hourly service prices: a daily shape, a slow drift and a few spikes.
+const synthSvc = (hours, seed) => {
+  const rng = E.mulberry32(seed);
+  return Float64Array.from({ length: hours }, (_, h) =>
+    Math.max(0, 6 + 4 * Math.sin((2 * Math.PI * (h % 24)) / 24) + 2 * Math.sin(h / 50) + (rng() < 0.02 ? 40 * rng() : 0)));
+};
+const RULE_SETS = [
+  { hours: 0.5, block: 1, gate: 0 }, { hours: 1, block: 1, gate: 14 }, { hours: 0.25, block: 4, gate: 16 }, { hours: 1 / 6, block: 1, gate: 0 },
+];
+const objectiveS = (res, b) => res.total - b.frag * res.runs;
+
+// Every hour: the power held back is one of the levels, the trades fit in the rest of the power,
+// the charge level leaves the energy and room the level needs, and a block holds one level throughout.
+function assertServiceRules(res, b, g, sv, label) {
+  const levels = E.serviceLevels(g, sv);
+  let prev = g.s0 * g.delta, services = 0;
+  for (let h = 0; h < res.reserve.length; h++) {
+    const lv = levels.find((l) => Math.abs(l.mw - res.reserve[h]) < 1e-9);
+    assert.ok(lv, `${label}: ${res.reserve[h]} MW held at hour ${h} is not a level`);
+    if ((sv.offset + h) % sv.block !== 0) assert.equal(res.reserve[h], res.reserve[h - 1], `${label}: block changed at hour ${h}`);
+    for (let t = h * E.STEPS_PER_HOUR; t < (h + 1) * E.STEPS_PER_HOUR; t++) {
+      assert.ok(Math.abs(res.moves[t]) <= lv.J * g.delta + 1e-9, `${label}: traded ${res.moves[t]} MWh with ${lv.mw} MW held, step ${t}`);
+      for (const c of [prev, res.soc[t]]) {
+        assert.ok(c >= lv.lo * g.delta - 1e-9 && c <= lv.hi * g.delta + 1e-9, `${label}: charge ${c} outside the window for ${lv.mw} MW, step ${t}`);
+      }
+      prev = res.soc[t];
+    }
+    services += res.reserve[h] * sv.prices[sv.offset + h] * sv.availability;
+  }
+  assert.ok(Math.abs(services - res.services) < 1e-6 * (1 + services), `${label}: services income ${res.services} vs ${services}`);
+  assert.ok(Math.abs(res.total - res.net - res.services) < 1e-6, `${label}: total = trading + services`);
+}
+
+test("grid services: power held back follows each market's rules, and hindsight is still the maximum", () => {
+  const svc = synthSvc(24 * 40, 5);
+  for (const b of batteries().slice(0, 6)) {
+    const g = E.socGrid(b);
+    for (const [name, prices] of windows().filter((_, i) => i % 3 === 0)) {
+      for (const rules of RULE_SETS) {
+        const o = { ...rules, prices: svc, fallback: 6, offset: 24 * 9 };
+        const w = E.runWindow(prices, b, { mode: "forecast", fe: 20, seed: 4, services: o });
+        const sv = E.svcSettings(o, o.offset), label = `${name}, ${JSON.stringify(rules)}, ${JSON.stringify(b)}`;
+        assertServiceRules(w.ai, b, g, sv, `AI on ${label}`);
+        assertServiceRules(w.hind, b, g, sv, `hindsight on ${label}`);
+        assert.ok(objectiveS(w.hind, b) >= objectiveS(w.ai, b) - tol(prices, b), `${label}: hindsight ${objectiveS(w.hind, b)} < AI ${objectiveS(w.ai, b)}`);
+      }
+    }
+  }
+});
+
+test("grid services: holding nothing back is exactly trading alone", () => {
+  const svc = synthSvc(24 * 40, 6);
+  for (const b of batteries().slice(0, 4)) {
+    for (const [name, prices] of windows().slice(0, 6)) {
+      const plain = E.runWindow(prices, b, { mode: "forecast", fe: 20, seed: 8 });
+      const none = E.runWindow(prices, b, { mode: "forecast", fe: 20, seed: 8, services: { prices: svc, fixed: 0, offset: 24 } });
+      assert.deepEqual(Array.from(none.ai.moves), Array.from(plain.ai.moves), `${name}: AI trades`);
+      assert.deepEqual(Array.from(none.hind.moves), Array.from(plain.hind.moves), `${name}: hindsight trades`);
+      assert.equal(none.ai.services, 0);
+    }
+  }
+  const m = MARKETS.caiso, prices = Float64Array.from(m.prices.slice(0, 30 * 96)), start = E.parseNaive(m.start);
+  const b = { ...DEFAULT_BATTERY, cap: 50 };
+  const plain = E.annual(prices, start, b, { mode: "forecast", fe: 20, seed: 42 });
+  const none = E.annual(prices, start, b, { mode: "forecast", fe: 20, seed: 42, services: { prices: synthSvc(24 * 30, 7), fixed: 0, gate: 0 } });
+  assert.equal(none.ai.net, plain.ai.net, "full-year AI");
+  assert.equal(none.hind.net, plain.hind.net, "full-year hindsight");
+});
+
+test("grid services: worthless services are never sold, very valuable ones always", () => {
+  const b = DEFAULT_BATTERY, g = E.socGrid(b);
+  const most = Math.max(...E.serviceLevels(g, E.svcSettings({ prices: [1] })).map((l) => l.mw));
+  for (const [name, prices] of windows().slice(0, 6)) {
+    for (const [price, held] of [[0, 0], [1e5, most]]) {
+      const w = E.runWindow(prices, b, { mode: "forecast", fe: 20, seed: 2,
+                                         services: { prices: new Float64Array(24 * 10).fill(price), fallback: price, offset: 48 } });
+      for (const res of [w.ai, w.hind]) assert.ok(res.reserve.every((r) => r === held), `${name}: at ${price} per MW-hour holds ${held} MW`);
+    }
+  }
+});
+
+test("grid services: decisions use only service prices known at the time", () => {
+  const m = MARKETS.de, prices = Float64Array.from(m.prices.slice(0, 20 * 96)), start = E.parseNaive(m.start);
+  const svc = synthSvc(24 * 20, 9), later = Float64Array.from(svc, (v, h) => (h >= 12 * 24 ? 3 * v + 20 * Math.sin(h) ** 2 : v));
+  for (const rules of RULE_SETS) {
+    const run = (s) => E.annual(prices, start, DEFAULT_BATTERY, { mode: "forecast", fe: 20, seed: 1, services: { ...rules, prices: s, fallback: 6 } }).ai;
+    const a = run(svc), z = run(later);
+    // Day 12's blocks may be committed on day 11, from prices up to day 11: all unchanged.
+    assert.deepEqual(Array.from(a.reserve.slice(0, 13 * 24)), Array.from(z.reserve.slice(0, 13 * 24)), `${JSON.stringify(rules)}: power held to day 12`);
+    assert.deepEqual(a.monthly.length, z.monthly.length);
+  }
+});
+
+test("grid services: a full year on real service prices: hindsight is the maximum, months add up", () => {
+  const m = MARKETS.caiso, info = SERVICE_PRICES.caiso, svc = E.decodeSeries(info);
+  const b = { ...DEFAULT_BATTERY, cap: 50, pw: 25 };
+  const o = { ...E.SERVICE_RULES.caiso, prices: svc, fallback: info.mean };
+  const r = E.annual(Float64Array.from(m.prices), E.parseNaive(m.start), b, { mode: "forecast", fe: 20, seed: 42, services: o });
+  const g = E.socGrid(b), levels = E.serviceLevels(g, E.svcSettings(o, 0));
+  for (const [who, y] of [["AI", r.ai], ["hindsight", r.hind]]) {
+    const services = y.monthly.reduce((s, mo) => s + mo.services, 0);
+    assert.ok(Math.abs(services - y.services) < 1e-4 * (1 + y.services), `${who}: months' services ${services} vs year ${y.services}`);
+    assert.equal(y.reserve.length, 365 * 24);
+    assert.ok(y.reserve.every((v) => levels.some((l) => Math.abs(l.mw - v) < 1e-9)), `${who}: levels`);
+  }
+  assert.ok(objectiveS(r.hind, b) >= objectiveS(r.ai, b) - 1e-3, "hindsight objective >= AI objective");
+  assert.ok(r.ai.services > 0, "the AI sells some grid services");
+});
+
+test("bundled grid-services prices: every hour of the year, matching the published averages", () => {
+  for (const key of Object.keys(MARKETS)) {
+    const info = SERVICE_PRICES[key], s = E.decodeSeries(info), avg = global.window.GRID_SERVICES[key].svc;
+    assert.equal(info.year, MARKETS[key].year, `${key}: same year as the energy prices`);
+    assert.equal(s.length, 365 * 24, `${key}: hours`);
+    assert.ok(s.every((v) => Number.isFinite(v) && v >= 0), `${key}: finite, not negative`);
+    const mean = s.reduce((a, v) => a + v, 0) / s.length;
+    assert.ok(Math.abs(mean - avg) < 0.051, `${key}: average ${mean} vs published ${avg}`);
+  }
+});

@@ -1,7 +1,11 @@
 // Reproduces the results tables in the case study, README and docs/methodology.md: a full year on
 // real prices and the 15-year lifetime, with the demo's default battery and settings for each market,
 // the agent planning on the trained model's forecasts (and, for comparison, the simulated ±20% one).
-// Run with:  node tools/case_study_numbers.js   (Node 18+, no installs needed; about a minute)
+// By default the agent chooses every hour how much power to hold back for grid services, as in the
+// demo; the rule-based bot holds the market's fixed share all year. Every figure counts trading plus
+// grid services, after battery wear.
+// Run with:  node tools/case_study_numbers.js [--fixed]   (Node 18+, no installs; about a minute)
+//   --fixed: the agent also holds the fixed share all year (the demo's "Fixed share" switch).
 "use strict";
 const path = require("node:path");
 const fs = require("node:fs");
@@ -13,6 +17,7 @@ const DATA = path.join(ROOT, "assets", "data");
 require(path.join(DATA, "markets.js"));
 require(path.join(DATA, "services.js"));
 const SV = global.window.GRID_SERVICES;
+const HOURLY = !process.argv.includes("--fixed");
 
 // The demo's defaults (MARKET_DEFAULTS and LIFE in assets/app.js).
 const MARKETS = {
@@ -30,9 +35,13 @@ const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
 const rows = { trained: [], simulated: [] };
 for (const [key, m] of Object.entries(MARKETS)) {
   require(path.join(DATA, `prices-${key}.js`));
+  require(path.join(DATA, `services-${key}.js`));
   const data = global.window.GRID_MARKETS[key];
   const prices = Float64Array.from(data.prices), start = E.parseNaive(data.start);
-  const battery = { cap: CAP, pw: PW * (1 - m.res / 100), eff: 88, frag: 300, lo: 10, hi: 90, wear: wearFor(m.aug) };
+  const svc = E.decodeSeries(global.window.GRID_SERVICE_PRICES[key]);
+  const full = { cap: CAP, pw: PW, eff: 88, frag: 300, lo: 10, hi: 90, wear: wearFor(m.aug) };
+  const fixedShare = { ...full, pw: PW * (1 - m.res / 100) };
+  const fixedMW = (PW * m.res) / 100;
   const fcFile = path.join(DATA, `forecast-${key}.js`);
   let model = null;
   if (fs.existsSync(fcFile)) {
@@ -40,29 +49,43 @@ for (const [key, m] of Object.entries(MARKETS)) {
     model = E.decodeForecast(global.window.GRID_FORECASTS[key]);
   }
   const capexGross = CAP * 1000 * m.capex, capex = capexGross * (1 - m.itc / 100);
-  const services = PW * (m.res / 100) * SV[key].svc * 8760 * LIFE.availability;
   const capacity = m.capp * PW * 1000 * Math.min(1, CAP / PW / 4);
+  // The fixed share, paid each hour's actual service price.
+  const days = Math.floor(prices.length / E.STEPS_PER_DAY);
+  let fixedServices = 0;
+  for (let h = 0; h < days * 24; h++) fixedServices += fixedMW * svc[h] * LIFE.availability;
+  const services = HOURLY ? { ...E.SERVICE_RULES[key], prices: svc, fallback: SV[key].svc, availability: LIFE.availability } : null;
 
   const runs = { simulated: { mode: "forecast", fe: 20, seed: 42 } };
   if (model) runs.trained = { mode: "forecast", model };
   for (const [kind, opts] of Object.entries(runs)) {
-    const y = E.annual(prices, start, battery, opts);
-    const k = y.scale, energy = y.ai.net * k, total = energy + services + capacity;
-    const life = E.lifetime({
-      years: YEARS, capex, omBase: capexGross, capKWh: CAP * 1000, trading: y.ai.revenue * k, cyclesPerYear: y.ai.cycles * k,
-      other: services + capacity, cycleLife: CLIFE, calendarFade: LIFE.calendarFade, augmentAt: LIFE.augmentAt,
+    const y = E.annual(prices, start, HOURLY ? full : fixedShare, { ...opts, services, bot: HOURLY ? fixedShare : null });
+    const k = y.scale;
+    const aiSvc = HOURLY ? y.ai.services : fixedServices, hindSvc = HOURLY ? y.hind.services : fixedServices;
+    const energy = y.ai.net * k, aiTotal = (y.ai.net + aiSvc) * k, botTotal = (y.bot.net + fixedServices) * k;
+    const total = aiTotal + capacity;
+    const lifetime = (x, services) => E.lifetime({
+      years: YEARS, capex, omBase: capexGross, capKWh: CAP * 1000, trading: x.revenue * k, cyclesPerYear: x.cycles * k,
+      other: services * k + capacity, cycleLife: CLIFE, calendarFade: LIFE.calendarFade, augmentAt: LIFE.augmentAt,
       augCost: m.aug, augDecline: LIFE.augDecline, omPct: LIFE.omPct, discount: DISC, warrantyCycles: LIFE.warrantyCycles,
     });
+    const life = lifetime(y.ai, aiSvc), botLife = lifetime(y.bot, fixedServices);
     rows[kind].push({
-      market: data.label, "AI trading": M(m.cur, energy).replace("+", ""), "of hindsight": `${Math.round((100 * y.ai.net) / y.hind.net)}%`,
-      bot: M(m.cur, y.bot.net * k), "ROI trading": pct(energy / capex), "ROI all": pct(total / capex),
+      market: data.label, trading: M(m.cur, energy).replace("+", ""), services: M(m.cur, aiSvc * k).replace("+", ""),
+      "held MW": (HOURLY ? y.ai.reservedMW : fixedMW).toFixed(1), "AI total": M(m.cur, aiTotal).replace("+", ""),
+      "of hindsight": `${Math.round((100 * (y.ai.net + aiSvc)) / (y.hind.net + hindSvc))}%`,
+      ...(HOURLY ? {} : { "of trading max": `${Math.round((100 * y.ai.net) / y.hind.net)}%` }),   // trading alone
+      bot: M(m.cur, botTotal), "vs bot": M(m.cur, aiTotal - botTotal),
+      "ROI trading": pct(energy / capex), "ROI all": pct(total / capex),
       "revenue/yr": M(m.cur, total).replace("+", ""), NPV: M(m.cur, life.npv, 1),
       IRR: pct(life.irr), payback: life.payback == null ? `not within ${YEARS} years` : `${life.payback.toFixed(1)} years`,
+      "bot NPV": M(m.cur, botLife.npv, 1),
     });
   }
-  if (!model) rows.trained.push({ market: data.label, "AI trading": "no forecast-" + key + ".js yet" });
+  if (!model) rows.trained.push({ market: data.label, trading: "no forecast-" + key + ".js yet" });
 }
-console.log("\nAgent on the trained model's forecasts (the demo's default):");
+const how = HOURLY ? "grid services chosen every hour" : "a fixed share for grid services";
+console.log(`\nAgent on the trained model's forecasts (the demo's default), ${how}:`);
 console.table(rows.trained);
-console.log("\nAgent on the simulated ±20% forecast:");
+console.log(`\nAgent on the simulated ±20% forecast, ${how}:`);
 console.table(rows.simulated);

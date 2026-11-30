@@ -61,6 +61,7 @@ CASE = """<!doctype html><html><head><meta charset="utf-8"><style>
   .stat { padding: 22px 24px; border: 1px solid #e7e5e4; border-radius: 16px; background: #fff; }
   .stat b { display: block; font-size: 44px; font-weight: 650; letter-spacing: -0.03em; line-height: 1; }
   .stat b.neg { color: #78716c; }
+  .stat b.pos { color: #047857; }
   .stat span { display: block; margin-top: 10px; font-size: 18px; line-height: 1.35; color: #78716c; }
   .by { position: absolute; left: 64px; bottom: 50px; font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 14px; }
   .by img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 1px solid #e7e5e4; }
@@ -71,9 +72,9 @@ CASE = """<!doctype html><html><head><meta charset="utf-8"><style>
   <p class="kicker"><b>Case study</b> · AI Grid Trader</p>
   <h1>Teaching a grid battery <span>when not to trade</span>.</h1>
   <div class="stats">
-    <div class="stat"><b>€2.48M</b><span>earned on a year of real German prices, after battery wear</span></div>
-    <div class="stat"><b>93%</b><span>of the perfect-hindsight maximum, planning on a trained forecast</span></div>
-    <div class="stat"><b class="neg">−€0.55M</b><span>what a rule-based bot made on the same prices</span></div>
+    <div class="stat"><b>€3.69M</b><span>a year on German prices from trading and grid services, after wear</span></div>
+    <div class="stat"><b>84%</b><span>of the perfect-hindsight maximum, planning on trained forecasts</span></div>
+    <div class="stat"><b class="pos">+€3.61M</b><span>more than a rule-based bot on the same prices</span></div>
   </div>
   <div class="by">{avatar}<div>Baizak Isaev <span>· baizakisaev.com</span></div></div>
   <span class="bolt"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M13.5 2 5 14h5.5L9 22l8.5-12H12z" fill="currentColor"/></svg></span>

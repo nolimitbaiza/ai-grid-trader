@@ -79,6 +79,13 @@ jobs:
             python tools/fetch_data.py raw-prev --year $PREV --skip-services
             python tools/build_markets.py raw-prev data/history/$PREV --year $PREV --all-days
           fi
+          # Its grid-services prices too, for grid-services/backtest.js (files already downloaded are
+          # kept, so this fetches only the services). Optional: a gap only makes that backtest skip the year.
+          if [ ! -f data/history/$PREV/services.js ]; then
+            { python tools/fetch_data.py raw-prev --year $PREV \
+              && python tools/build_services.py raw-prev data/history/$PREV --year $PREV --all-days; } \
+              || echo "::warning::No grid-services history for $PREV; grid-services/backtest.js skips that year."
+          fi
           pip install -r forecast/requirements.txt
           python -m pytest tests/test_forecast.py -q
           python -m forecast.backtest

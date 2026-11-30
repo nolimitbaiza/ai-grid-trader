@@ -68,6 +68,10 @@ node --test tests/engine.test.js
 - The bundled data is a complete year; CSV uploads in common formats parse correctly.
 - Solar: clipping is bounded and yields are realistic; free energy is never over-used and never
   makes the best plan worse.
+- Grid services: the power held back always follows the market's rules (levels, blocks, charge
+  windows), holding nothing reproduces trading alone exactly, worthless services are never sold and
+  very valuable ones always are, decisions use only service prices known at the time, hindsight is
+  still the maximum, and the bundled hourly prices match the published averages.
 
 `tests/test_forecast.py` checks the price forecasting (`pip install -r forecast/requirements.txt`,
 then `python -m pytest tests/test_forecast.py`): a forecast's features don't change when every
@@ -110,8 +114,10 @@ python tools/build_markets.py raw --year 2025
 python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
 python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history, one
                                                                                   # folder per earlier year
+python tools/build_services.py raw-2024 data/history/2024 --year 2024 --all-days  # its grid-services prices
 python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
 python -m rl.agent && node rl/evaluate.js                                     # the RL comparison (~15 min)
+node grid-services/backtest.js                                                # grid services: hourly vs. fixed (~6 min)
 ```
 
 Texas (ERCOT) can't be downloaded by a script: ERCOT's site and API turn automated requests away.
@@ -132,17 +138,21 @@ assets/app.js               The demo page: controls, charts, full-year worker, k
 assets/data/markets.js      Index of the real markets (loaded with the page)
 assets/data/prices-*.js     A full year of 15-minute prices per market (loaded on demand)
 assets/data/services.js     Yearly grid-services price averages (the defaults)
+assets/data/services-*.js   The grid-services price for every hour of the year (loaded on demand)
 assets/data/forecast-*.js   The trained model's forecasts for every hour of the year (loaded on demand)
-data/history/<year>/        Earlier years of prices, in the same format: what the forecasts train on
+data/history/<year>/        Earlier years of prices (and grid-services prices), in the same format:
+                            what the forecasts train on, and the grid-services backtest's 2024
 forecast/                   Price forecasting in Python: features, models, walk-forward backtest and
                             its results (forecast/README.md)
 rl/                         A reinforcement-learning agent compared with the DP agent (rl/README.md)
+grid-services/              Grid services chosen every hour vs. fixed shares: backtest and results
+                            (grid-services/README.md)
 assets/vendor/              Plotly.js (bundled for offline use)
 assets/img/, assets/video/  The demo loop and chart replay (light and dark) and the phone stills
 assets/og.png, og-case-study.png  Link-preview images (the demo; the case study)
 tools/fetch_data.py         Downloads a year of public market data
 tools/build_markets.py      Rebuilds the real-price data files
-tools/build_services.py     Rebuilds the grid-services price averages
+tools/build_services.py     Rebuilds the grid-services prices (every hour, and the yearly averages)
 tools/build_og.py           Rebuilds the link-preview images (assets/og.png, og-case-study.png)
 tools/build_demo_loop.py    Records the demo loop on the home page's project card (assets/video/)
 tools/build_project_shot.py Rebuilds the AI Grid Trader phone stills (light and dark)

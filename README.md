@@ -25,8 +25,13 @@ first visit.
   earlier prices (LASSO, retrained monthly, tested walk-forward), never the real future, and is
   scored on what actually happened. See [the forecasting write-up](forecast/README.md).
 - **Honest benchmarks.** It's compared with perfect hindsight (the most any strategy could earn)
-  and with a simple rule-based bot, on a full year of real prices in four markets: 93–95% of the
-  hindsight maximum where prices follow a daily pattern, 61–65% where money comes from spikes.
+  and with a simple rule-based bot, on a full year of real prices in four markets: counting trading
+  and grid services, 84–94% of the hindsight maximum where prices follow a daily pattern, 58–65%
+  where money comes from spikes.
+- **Grid services chosen every hour.** Each hour the agent decides how much power to hold back for
+  frequency services instead of trading it, under each market's rules (how long it must be able to
+  deliver, and when the power is committed). It beat every fixed share in all four markets. See
+  [the grid-services write-up](grid-services/README.md).
 - **Forecasts judged by what they earn.** Over seven market-years (2024 and 2025), gradient-boosted
   trees often had the lower error, but the agent earned more on the LASSO forecast every time: the
   trees flatten the daily price range a battery trades on. The model was chosen by trading on it.
@@ -36,8 +41,8 @@ first visit.
   [the RL write-up](rl/README.md).
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
-- **The whole business case:** grid services, capacity payments and co-located solar on top of
-  trading, plus 15 years of battery health, replacement cells, NPV, IRR and payback.
+- **The whole business case:** capacity payments and co-located solar on top of trading and grid
+  services, plus 15 years of battery health, replacement cells, NPV, IRR and payback.
 - **Ready to present:** a step-by-step presenter mode, auto-play kiosk mode, a one-page PDF business case, shareable
   scenario links, light and dark themes, works offline.
 
@@ -46,14 +51,15 @@ first visit.
 Full-year simulation with the default 100 MWh / 25 MW battery on 2025 prices, planning on the
 trained forecast (`node tools/case_study_numbers.js`):
 
-| Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
+| Market | AI: trading + grid services | From grid services | Of hindsight max | Rule-based bot | ROI, all streams |
 |---|---|---|---|---|---|
-| California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $0.73M | 61% | −$0.09M | 3.7% | 4.7% |
-| Germany | €2.48M | 93% | −€0.55M | 12.1% | 15.2% |
-| South Australia | A$5.70M | 65% | +A$1.33M | 14.8% | 14.8% |
+| California | $1.62M | $1.35M | 94% | −$0.05M | 15.9% |
+| Texas | $1.06M | $0.88M | 58% | +$0.10M | 5.4% |
+| Germany | €3.69M | €2.51M | 84% | +€0.08M | 18.0% |
+| South Australia | A$5.91M | A$0.39M | 65% | +A$1.33M | 15.3% |
 
-Revenue is after battery wear. "All streams" adds grid services and capacity payments. The
+Revenue is after battery wear. The AI chooses its grid-services share every hour; the bot holds a
+fixed 20% (none in South Australia). "All streams" adds capacity payments (California only). The
 forecasts are out of sample; results are illustrative, and past prices don't guarantee future revenue.
 
 ## How it works
@@ -67,6 +73,8 @@ reward = arbitrage cash − battery wear − micro-cycling penalty
 The problem is modeled as a Markov decision process over time, state of charge and operating mode,
 then solved exactly with dynamic programming, so plans are fast and reproducible. The agent
 re-plans every hour on a 24-hour price forecast and is scored on the prices that actually occurred.
+Each hour it also chooses how much power to hold back for grid services, from forecasts of energy
+and service prices, keeping enough energy and room to deliver it.
 The forecast comes from models trained in Python on earlier prices ([forecast/](forecast/README.md)):
 a naive benchmark, a LASSO regression per hour of the day and gradient-boosted trees (LightGBM),
 trained on prices back to 2023, retrained every month and compared out of sample over 2024 and 2025.
@@ -109,6 +117,8 @@ test. The portfolio publishes the files listed in `publish.json` on the site eve
   forecast wasn't the most profitable
 - [Reinforcement learning vs. dynamic programming](rl/README.md): the same information, learned
   instead of solved
+- [Grid services, chosen every hour](grid-services/README.md): market rules, results against fixed
+  shares, and when a better forecast did worse
 
 ## Author
 
