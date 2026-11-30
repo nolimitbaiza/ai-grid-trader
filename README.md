@@ -30,6 +30,10 @@ first visit.
 - **Forecasts judged by what they earn.** Over seven market-years (2024 and 2025), gradient-boosted
   trees often had the lower error, but the agent earned more on the LASSO forecast every time: the
   trees flatten the daily price range a battery trades on. The model was chosen by trading on it.
+- **Reinforcement learning, measured against exact optimisation.** A batch RL agent (fitted
+  Q-iteration) trained on the same price history earned 2–26 points less than dynamic programming on
+  the forecast, in all four markets, and in Texas its result swung with the random seed alone. See
+  [the RL write-up](rl/README.md).
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
 - **The whole business case:** grid services, capacity payments and co-located solar on top of
@@ -74,6 +78,7 @@ trained on prices back to 2023, retrained every month and compared out of sample
 | Application | JavaScript, HTML, CSS, Plotly.js, Web Workers, service workers |
 | Data pipelines | Python, with public data from CAISO, ERCOT, AEMO and Energy-Charts |
 | Forecasting | Python, pandas, scikit-learn (LASSO), LightGBM, walk-forward backtesting |
+| Reinforcement learning | Fitted Q-iteration with LightGBM, benchmarked against exact dynamic programming |
 | Testing | Node.js test runner, pytest, Playwright, axe-core |
 | Delivery | GitHub Actions, Docker, Caddy, Railway, Cloudflare |
 
@@ -87,7 +92,7 @@ this one once:
 git clone https://github.com/nolimitbaiza/portfolio ../portfolio
 python tools/serve.py        # then open http://localhost:8600/ai-grid-trader
 node --test tests/engine.test.js
-python -m pytest tests/test_forecast.py   # after: pip install -r forecast/requirements.txt
+python -m pytest tests/test_forecast.py tests/test_rl.py   # after: pip install -r forecast/requirements.txt
 ```
 
 GitHub Actions runs the model tests on every push, and the site's own checks with this checkout:
@@ -100,6 +105,10 @@ test. The portfolio publishes the files listed in `publish.json` on the site eve
   battery lifetime
 - [User guide](docs/user-guide.md): presenting the demo, CSV uploads and accessibility
 - [Development](docs/development.md): hosting, testing, data rebuilds and repository layout
+- [Price forecasting](forecast/README.md): models, walk-forward results, and why the most accurate
+  forecast wasn't the most profitable
+- [Reinforcement learning vs. dynamic programming](rl/README.md): the same information, learned
+  instead of solved
 
 ## Author
 

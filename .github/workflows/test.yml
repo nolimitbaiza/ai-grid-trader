@@ -32,6 +32,7 @@ jobs:
           node --check tools/writing_numbers.js
           node --check tools/case_study_numbers.js
           node --check forecast/evaluate.js
+          node --check rl/evaluate.js
 
       - name: Model tests
         run: node --test tests/engine.test.js
@@ -41,12 +42,12 @@ jobs:
           python-version: "3.12"
 
       - name: Python syntax (tools and Streamlit app)
-        run: python -m py_compile tools/*.py streamlit_app/app.py forecast/*.py
+        run: python -m py_compile tools/*.py streamlit_app/app.py forecast/*.py rl/*.py
 
-      - name: Forecast tests (features never see the future)
+      - name: Forecast and RL tests (no peeking at the future; the RL books match the engine's)
         run: |
           pip install -r forecast/requirements.txt
-          python -m pytest tests/test_forecast.py -q
+          python -m pytest tests/test_forecast.py tests/test_rl.py -q
 
   browsers:
     # The pages themselves in Firefox, Chromium and WebKit (Safari's engine), plus an iPad and

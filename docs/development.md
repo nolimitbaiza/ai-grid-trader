@@ -74,6 +74,11 @@ then `python -m pytest tests/test_forecast.py`): a forecast's features don't cha
 price from the forecast hour onwards is rewritten, targets line up with lead times, the naive
 benchmark follows its rule, the price scale round-trips spikes and negative prices, and both
 learned models beat the naive forecast on a known daily pattern.
+
+`tests/test_rl.py` checks the reinforcement-learning agent (same packages): its battery grid and
+books match the engine's (`socGrid()` and `settle()`, run in Node.js), its state uses only past
+prices, its hourly hindsight optimum matches the engine's on hourly prices, and on a known daily
+pattern it learns over 80% of what exact dynamic programming earns.
 - Lifetime: matches a hand-calculated NPV, IRR and payback; more cycling means earlier new cells;
   a tax credit lowers the upfront cost but not O&M.
 - Every AI trade can be explained, with consistent numbers.
@@ -106,6 +111,7 @@ python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
 python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history, one
                                                                                   # folder per earlier year
 python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
+python -m rl.agent && node rl/evaluate.js                                     # the RL comparison (~15 min)
 ```
 
 Texas (ERCOT) can't be downloaded by a script: ERCOT's site and API turn automated requests away.
@@ -130,6 +136,7 @@ assets/data/forecast-*.js   The trained model's forecasts for every hour of the 
 data/history/<year>/        Earlier years of prices, in the same format: what the forecasts train on
 forecast/                   Price forecasting in Python: features, models, walk-forward backtest and
                             its results (forecast/README.md)
+rl/                         A reinforcement-learning agent compared with the DP agent (rl/README.md)
 assets/vendor/              Plotly.js (bundled for offline use)
 assets/img/, assets/video/  The demo loop and chart replay (light and dark) and the phone stills
 assets/og.png, og-case-study.png  Link-preview images (the demo; the case study)
@@ -146,6 +153,7 @@ tools/case_study_numbers.js Reproduces the results tables in the case study, REA
 tools/serve.py              Local preview through the portfolio's server
 tests/engine.test.js        Automated model tests
 tests/test_forecast.py      Forecasting tests (pytest)
+tests/test_rl.py            Reinforcement-learning tests (pytest, uses Node.js for the engine)
 .github/workflows/          test.yml (every push: model, and the site's browser and image checks),
                             refresh-data.yml (monthly data refresh)
 streamlit_app/              Earlier analyst prototype in Python (Streamlit)
