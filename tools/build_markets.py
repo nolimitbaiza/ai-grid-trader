@@ -97,6 +97,8 @@ def keep(k, pattern):
     print(f"{k}: no {pattern} in {SRC}; keeping the published {meta['year']} prices")
 
 
+FILLED = {}   # share of each market's year that had no data and was filled in
+
 # ---- Germany: Energy-Charts, unix seconds -> CET (UTC+1) standard time
 files = sorted(glob.glob(str(SRC / "de_*.json")))
 if not files:
@@ -116,6 +118,7 @@ else:
     markets["de"] = dict(label="Germany", name="Germany-Luxembourg day-ahead", currency="€", unit="EUR/MWh",
                          tz="CET, UTC+1 all year", source="Bundesnetzagentur | SMARD.de via Energy-Charts (CC BY 4.0)")
     markets["de"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    FILLED["de"] = filled / len(grid)
     print("de", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
 # ---- South Australia: AEMO 5-minute dispatch prices, market time AEST (UTC+10, no DST), interval-ending
@@ -132,6 +135,7 @@ else:
     markets["sa"] = dict(label="South Australia", name="NEM South Australia (SA1) spot", currency="A$", unit="AUD/MWh",
                          tz="AEST market time, UTC+10", source="Australian Energy Market Operator (AEMO)")
     markets["sa"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    FILLED["sa"] = filled / len(grid)
     print("sa", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
 # ---- California: CAISO OASIS day-ahead hourly LMP, GMT -> PST (UTC-8) standard time
@@ -156,6 +160,7 @@ else:
     markets["caiso"] = dict(label="California", name="CAISO SP15 trading hub, day-ahead", currency="$", unit="USD/MWh",
                             tz="PST, UTC−8 all year", source="California ISO OASIS")
     markets["caiso"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    FILLED["caiso"] = filled / len(grid)
     print("caiso", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
 # ---- Texas: ERCOT real-time 15-minute settlement point price at the Hub Average (HB_HUBAVG).
@@ -188,10 +193,17 @@ if ercot_files:
     markets["ercot"] = dict(label="Texas", name="ERCOT Hub Average, real-time", currency="$", unit="USD/MWh",
                             tz="CST, UTC−6 all year", source="Electric Reliability Council of Texas (ERCOT)")
     markets["ercot"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    FILLED["ercot"] = filled / len(grid)
     print("ercot", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 else:
     keep("ercot", f"*RTMLZHBSPP_{YEAR}.zip")
 
+# A market whose downloads were mostly missing would be mostly made up: leave it out of this year.
+# (CAISO OASIS, for one, only keeps about 39 months of prices.)
+for k, share in FILLED.items():
+    if share > 0.01:
+        print(f"{k}: {share:.0%} of the year is missing; not written")
+        del markets[k]
 order = [k for k in ["caiso", "ercot", "de", "sa"] if k in markets]
 # Written as a small index (loaded with the page) plus one price file per market, which the page
 # loads only when that market is opened.

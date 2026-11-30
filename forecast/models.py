@@ -91,11 +91,13 @@ class Lasso:
 class Boosted:
     name = "boosted"
     label = "Gradient-boosted trees (LightGBM)"
-    # Chosen on 2024 only (python -m forecast.backtest --tune: trained on Jan-Oct, early-stopped on
-    # Nov-Dec 2024). Leaves from 15 to 127 made little difference; the best round was 57-145.
-    params = dict(objective="l1", learning_rate=0.05, num_leaves=31, min_child_samples=100,
+    # Chosen on 2023 only, the earliest year, so that neither test year (2024, 2025) shaped them
+    # (python -m forecast.backtest --tune: trained on Jan-Oct, early-stopped on Nov-Dec 2023, in
+    # Texas, Germany and South Australia). 15 leaves were best in two markets of three and the best
+    # round was 58-88; the validation error barely moved between 15 and 31 leaves.
+    params = dict(objective="l1", learning_rate=0.05, num_leaves=15, min_child_samples=100,
                   subsample=0.8, subsample_freq=1, colsample_bytree=0.8, verbose=-1)
-    rounds = 100
+    rounds = 75
 
     def __init__(self, rounds=None, **params):
         self.params = {**Boosted.params, **params}

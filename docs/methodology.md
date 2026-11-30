@@ -27,9 +27,9 @@ and reproducible every time.
 hour it gets a fresh 24-hour forecast, re-plans, executes the next hour, and is scored on the
 prices that actually happened. The forecast comes from a model trained only on earlier prices: a
 LASSO regression for each hour of the day on the same hour's price one, two and seven days
-earlier, recent prices, the calendar and the height of the sun, retrained every month
-(walk-forward). It was chosen over a naive forecast and gradient-boosted trees by what the agent
-earned on each, not by forecast error; method and results are in
+earlier, recent prices, the calendar and the height of the sun, trained on prices back to 2023 and
+retrained every month (walk-forward). It was chosen over a naive forecast and gradient-boosted trees
+by what the agent earned on each in 2024 and 2025, not by forecast error; method and results are in
 [forecast/README.md](../forecast/README.md).
 
 **Simulated forecast** (a what-if, and the only option for simulated markets). The actual prices
@@ -64,9 +64,9 @@ Annual revenue, ROI and payback come from this, not from scaling up 48 hours. Wi
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $0.75M | 62% | −$0.09M | 3.8% | 4.8% |
-| Germany | €2.45M | 91% | −€0.55M | 11.9% | 15.0% |
-| South Australia | A$5.76M | 66% | +A$1.33M | 14.9% | 14.9% |
+| Texas | $0.73M | 61% | −$0.09M | 3.7% | 4.7% |
+| Germany | €2.48M | 93% | −€0.55M | 12.1% | 15.2% |
+| South Australia | A$5.70M | 65% | +A$1.33M | 14.8% | 14.8% |
 
 Revenue is after battery wear. "All streams" adds grid services and capacity payments
 ([below](#revenue-streams)); ROI is on the installed cost after any tax credit.
@@ -157,9 +157,9 @@ AI agent:
 | Market | Revenue per year | Lifetime value (NPV) | IRR | Payback |
 |---|---|---|---|---|
 | California (30% tax credit) | $2.67M | −$0.8M | 7.3% | 8.5 years |
-| Texas (30% tax credit) | $0.94M | −$15.6M | −12.4% | Not within 15 years |
-| Germany | €3.08M | +€1.7M | 9.4% | 7.6 years |
-| South Australia | A$5.76M | +A$2.2M | 9.0% | 7.7 years |
+| Texas (30% tax credit) | $0.93M | −$15.7M | −12.8% | Not within 15 years |
+| Germany | €3.12M | +€2.0M | 9.6% | 7.5 years |
+| South Australia | A$5.70M | +A$1.8M | 8.8% | 7.8 years |
 
 The rule-based bot loses money over the project life in all four markets. Installed cost, the tax
 credit, and the services and capacity prices are the big levers; set them to your own numbers.

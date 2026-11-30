@@ -1,17 +1,20 @@
-"""Walk-forward backtest of the price forecasters on the year the demo shows.
+"""Walk-forward backtest of the price forecasters, on every year that has a year of history before it.
 
-    python -m forecast.backtest                  all markets with enough history
+    python -m forecast.backtest                  all markets, all test years
     python -m forecast.backtest --markets de,sa  some of them
     python -m forecast.backtest --tune           choose LightGBM's settings on the earliest year only
 
-For every month of the test year, each model is trained on everything known before that month
+For every month of a test year, each model is trained on everything known before that month
 starts (all earlier years plus the test year so far) and forecasts every hour of the month,
 24 hours ahead, as the agent would have seen it. Nothing from the month being forecast, or later,
-is used to train. Writes:
-  forecast/output/<market>-<model>.f32   every model's forecasts: (hours in year x 24) float32
-  assets/data/forecast-<market>.js       the demo model's forecasts, which the page loads
-  forecast/results.json                  accuracy per market and model (node forecast/evaluate.js
-                                         then adds what each forecast earns when traded on)
+is used to train. The earliest year of each market is only ever training data (and where the
+model settings were chosen). Writes:
+  forecast/output/<market>-<year>-<model>.f32  every model's forecasts: (hours in year x 24) float32
+  assets/data/forecast-<market>.js             the demo model's forecasts for the year the demo
+                                               shows, which the page loads
+  forecast/results.json                        accuracy per market, year and model (node
+                                               forecast/evaluate.js then adds what each forecast
+                                               earns when traded on)
 """
 import argparse
 import base64
@@ -34,9 +37,16 @@ OUT = HERE / "output"
 DEMO_MODEL = Lasso
 
 
-def test_year(market):
+def demo_year(market):
     meta = data._js_value(data.ROOT / "assets" / "data" / "markets.js", "= {")[market]
     return int(meta["year"])
+
+
+def test_years(market):
+    """Every year of prices for this market except the first, which is only trained on."""
+    years = [int(data._js_value(d / "markets.js", "= {")[market]["year"]) for d in data.year_dirs()
+             if (d / f"prices-{market}.js").exists()]
+    return sorted(years)[1:]
 
 
 def accuracy(F, A):
@@ -49,9 +59,8 @@ def accuracy(F, A):
                 rank=float(np.nanmean(rank)), mae_by_hour_ahead=by_h)
 
 
-def run(market):
-    hp = data.hourly(data.load(market))
-    year = test_year(market)
+def run(market, year, hp=None):
+    hp = data.hourly(data.load(market)) if hp is None else hp
     first = hp.index.get_loc(pd.Timestamp(year, 1, 1))
     last = hp.index.get_loc(pd.Timestamp(year, 12, 31, 23)) + 1
     if first < features.HISTORY + 24 * 60:
@@ -74,7 +83,7 @@ def run(market):
             model = Model().fit(X[train], y[train])
             F[issue[test] - first, X["h"].to_numpy()[test]] = model.predict(X[test])
         forecasts[Model.name] = F
-        print(f"  {market} {Model.name}: {time.time() - t0:.0f} s", flush=True)
+        print(f"  {market} {year} {Model.name}: {time.time() - t0:.0f} s", flush=True)
 
     # Rounded to the precision the demo stores them in (16-bit integers, `scale` steps per unit),
     # so the numbers scored here are exactly the ones the page uses.
@@ -85,14 +94,15 @@ def run(market):
     for name, F in forecasts.items():
         F = np.round(F * scale) / scale
         forecasts[name] = F
-        F.astype(np.float32).tofile(OUT / f"{market}-{name}.f32")
+        F.astype(np.float32).tofile(OUT / f"{market}-{year}-{name}.f32")
         result["models"][name] = accuracy(F, actual)
     naive = result["models"]["naive"]["mae"]
     for name, r in result["models"].items():
         r["rmae"] = r["mae"] / naive
-        print(f"  {market} {name:8s} MAE {r['mae']:8.2f}  rMAE {r['rmae']:.3f}  RMSE {r['rmse']:8.2f}  "
+        print(f"  {market} {year} {name:8s} MAE {r['mae']:8.2f}  rMAE {r['rmae']:.3f}  RMSE {r['rmse']:8.2f}  "
               f"rank {r['rank']:.3f}", flush=True)
-    publish(market, forecasts[DEMO_MODEL.name], scale, year)
+    if year == demo_year(market):
+        publish(market, forecasts[DEMO_MODEL.name], scale, year)
     return result
 
 
@@ -149,7 +159,8 @@ def main():
     path = HERE / "results.json"
     results = json.loads(path.read_text()) if path.exists() else {}
     for m in markets:
-        results[m] = run(m)
+        hp = data.hourly(data.load(m))
+        results[m] = {str(y): run(m, y, hp) for y in test_years(m)}   # evaluate.js re-scores them
         path.write_text(json.dumps(results, indent=1))
     print("wrote", path)
 

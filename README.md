@@ -25,10 +25,11 @@ first visit.
   earlier prices (LASSO, retrained monthly, tested walk-forward), never the real future, and is
   scored on what actually happened. See [the forecasting write-up](forecast/README.md).
 - **Honest benchmarks.** It's compared with perfect hindsight (the most any strategy could earn)
-  and with a simple rule-based bot, on a full year of real prices in four markets: 91–95% of the
-  hindsight maximum where prices follow a daily pattern, 62–66% where money comes from spikes.
-- **Forecasts judged by what they earn.** The forecast with the lowest error wasn't the most
-  profitable, so the demo's model was chosen by trading a year on each candidate.
+  and with a simple rule-based bot, on a full year of real prices in four markets: 93–95% of the
+  hindsight maximum where prices follow a daily pattern, 61–65% where money comes from spikes.
+- **Forecasts judged by what they earn.** Over seven market-years (2024 and 2025), gradient-boosted
+  trees often had the lower error, but the agent earned more on the LASSO forecast every time: the
+  trees flatten the daily price range a battery trades on. The model was chosen by trading on it.
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
 - **The whole business case:** grid services, capacity payments and co-located solar on top of
@@ -44,9 +45,9 @@ trained forecast (`node tools/case_study_numbers.js`):
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $0.75M | 62% | −$0.09M | 3.8% | 4.8% |
-| Germany | €2.45M | 91% | −€0.55M | 11.9% | 15.0% |
-| South Australia | A$5.76M | 66% | +A$1.33M | 14.9% | 14.9% |
+| Texas | $0.73M | 61% | −$0.09M | 3.7% | 4.7% |
+| Germany | €2.48M | 93% | −€0.55M | 12.1% | 15.2% |
+| South Australia | A$5.70M | 65% | +A$1.33M | 14.8% | 14.8% |
 
 Revenue is after battery wear. "All streams" adds grid services and capacity payments. The
 forecasts are out of sample; results are illustrative, and past prices don't guarantee future revenue.
@@ -64,7 +65,7 @@ then solved exactly with dynamic programming, so plans are fast and reproducible
 re-plans every hour on a 24-hour price forecast and is scored on the prices that actually occurred.
 The forecast comes from models trained in Python on earlier prices ([forecast/](forecast/README.md)):
 a naive benchmark, a LASSO regression per hour of the day and gradient-boosted trees (LightGBM),
-retrained every month and compared out of sample.
+trained on prices back to 2023, retrained every month and compared out of sample over 2024 and 2025.
 
 ## Tech stack
 

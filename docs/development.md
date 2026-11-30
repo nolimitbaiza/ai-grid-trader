@@ -103,7 +103,8 @@ python tools/browser_check.py
 python tools/fetch_data.py raw --year 2025      # ~1,000 small public downloads, 20-40 minutes
 python tools/build_markets.py raw --year 2025
 python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
-python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history
+python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history, one
+                                                                                  # folder per earlier year
 python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
 ```
 
