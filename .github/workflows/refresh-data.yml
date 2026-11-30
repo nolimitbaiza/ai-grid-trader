@@ -68,6 +68,22 @@ jobs:
           python tools/build_markets.py raw --year ${{ steps.year.outputs.year }}
           python tools/build_services.py raw --year ${{ steps.year.outputs.year }}
 
+      # The forecasts train on earlier years (data/history), so the year just replaced becomes
+      # history (rebuilt from its downloads with every day kept). Texas can't be downloaded by a
+      # script, so it keeps its published year and forecasts until its files are added by hand.
+      - name: Retrain the price forecasts
+        if: steps.year.outputs.skip != 'true'
+        run: |
+          PREV=$(( ${{ steps.year.outputs.year }} - 1 ))
+          if [ ! -f data/history/$PREV/markets.js ]; then
+            python tools/fetch_data.py raw-prev --year $PREV --skip-services
+            python tools/build_markets.py raw-prev data/history/$PREV --year $PREV --all-days
+          fi
+          pip install -r forecast/requirements.txt
+          python -m pytest tests/test_forecast.py -q
+          python -m forecast.backtest
+          node forecast/evaluate.js
+
       - name: Model tests on the new data
         if: steps.year.outputs.skip != 'true'
         run: node --test tests/engine.test.js
@@ -77,7 +93,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/data
+          git add assets/data data/history forecast/results.json
           if git diff --cached --quiet; then echo "Data unchanged."; exit 0; fi
           git commit -m "Update market data to ${{ steps.year.outputs.year }}"
           git push

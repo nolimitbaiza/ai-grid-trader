@@ -23,11 +23,19 @@ The state is *(time, state of charge, current mode)*. The decision table is comp
 Bellman updates: the same answer a fully trained Q-learning agent converges to, in milliseconds
 and reproducible every time.
 
-**Forecast mode (the default).** The agent never sees the real future. Every hour it gets a fresh
-forecast, re-plans, executes the next hour, and is scored on the prices that actually happened.
-The forecast misses short spikes, flattens peaks and dips further ahead, and adds correlated
-noise; the **Forecast error** slider sets how wrong it is. The *Of hindsight maximum* figure
-compares the result with perfect hindsight, the number a technical buyer will ask for.
+**Trained forecast (the default for real markets).** The agent never sees the real future. Every
+hour it gets a fresh 24-hour forecast, re-plans, executes the next hour, and is scored on the
+prices that actually happened. The forecast comes from a model trained only on earlier prices: a
+LASSO regression for each hour of the day on the same hour's price one, two and seven days
+earlier, recent prices, the calendar and the height of the sun, retrained every month
+(walk-forward). It was chosen over a naive forecast and gradient-boosted trees by what the agent
+earned on each, not by forecast error; method and results are in
+[forecast/README.md](../forecast/README.md).
+
+**Simulated forecast** (a what-if, and the only option for simulated markets). The actual prices
+with a controlled error: it misses short spikes, flattens peaks and dips further ahead, and adds
+correlated noise; the **Forecast error** slider sets how wrong it is. The *Of hindsight maximum*
+figure compares either with perfect hindsight, the number a technical buyer will ask for.
 
 The **rule-based bot** buys below the 3-hour average and sells above it. All three strategies are
 scored with the same accounting.
@@ -48,17 +56,17 @@ repeated across their quarter-hours. Each market's prices load only when that ma
 so the first visit stays light.
 
 **Full-year results.** For a real market, the page runs the agent through all 8,760 hours of the
-year in the background (a few seconds), re-planning every hour on a forecast with a 24-hour
-look-ahead. Perfect hindsight is one optimisation over the whole year on actual prices. Annual
-revenue, ROI and payback come from this, not from scaling up 48 hours. With the default
-100 MWh / 25 MW battery on 2025 prices:
+year in the background (a few seconds), re-planning every hour on the trained forecast with a
+24-hour look-ahead. Perfect hindsight is one optimisation over the whole year on actual prices.
+Annual revenue, ROI and payback come from this, not from scaling up 48 hours. With the default
+100 MWh / 25 MW battery on 2025 prices (`node tools/case_study_numbers.js`):
 
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $1.13M | 93% | −$0.09M | 5.8% | 6.7% |
-| Germany | €2.54M | 95% | −€0.55M | 12.4% | 15.5% |
-| South Australia | A$8.18M | 93% | +A$1.33M | 21.2% | 21.2% |
+| Texas | $0.75M | 62% | −$0.09M | 3.8% | 4.8% |
+| Germany | €2.45M | 91% | −€0.55M | 11.9% | 15.0% |
+| South Australia | A$5.76M | 66% | +A$1.33M | 14.9% | 14.9% |
 
 Revenue is after battery wear. "All streams" adds grid services and capacity payments
 ([below](#revenue-streams)); ROI is on the installed cost after any tax credit.
@@ -148,14 +156,14 @@ AI agent:
 
 | Market | Revenue per year | Lifetime value (NPV) | IRR | Payback |
 |---|---|---|---|---|
-| California (30% tax credit) | $2.67M | −$0.9M | 7.2% | 8.5 years |
-| Texas (30% tax credit) | $1.32M | −$12.6M | −6.3% | Not within 15 years |
-| Germany | €3.17M | +€2.5M | 10.0% | 7.3 years |
-| South Australia | A$8.18M | +A$21.1M | 16.5% | 5.2 years |
+| California (30% tax credit) | $2.67M | −$0.8M | 7.3% | 8.5 years |
+| Texas (30% tax credit) | $0.94M | −$15.6M | −12.4% | Not within 15 years |
+| Germany | €3.08M | +€1.7M | 9.4% | 7.6 years |
+| South Australia | A$5.76M | +A$2.2M | 9.0% | 7.7 years |
 
 The rule-based bot loses money over the project life in all four markets. Installed cost, the tax
 credit, and the services and capacity prices are the big levers; set them to your own numbers.
 
 > Results are illustrative. For real markets, annual figures come from simulating a full year; for
-> the simulated scenarios they scale a 48-hour window. Forecast error is simulated. Past prices
-> don't guarantee future revenue.
+> the simulated scenarios they scale a 48-hour window. The trained forecasts are out of sample.
+> Past prices don't guarantee future revenue.

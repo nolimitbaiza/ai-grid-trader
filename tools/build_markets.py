@@ -2,7 +2,8 @@
   markets.js          index (names, sources, dates, default window), loaded with the page
   prices-<market>.js  the prices, loaded only when that market is opened
 
-Usage: python tools/build_markets.py <download_dir> [assets/data] [--year 2025]
+Usage: python tools/build_markets.py <download_dir> [assets/data] [--year 2025] [--all-days]
+       (an earlier year for the forecasts: ... raw data/history/2024 --year 2024 --all-days)
        (tools/fetch_data.py downloads everything below)
 
 Downloads expected in <download_dir> (all public):
@@ -43,7 +44,9 @@ SRC = Path(ARGS[0])
 OUT_DIR = Path(ARGS[1]) if len(ARGS) > 1 else Path(__file__).resolve().parent.parent / "assets" / "data"
 YEAR = int(sys.argv[sys.argv.index("--year") + 1]) if "--year" in sys.argv else 2025
 START = datetime(YEAR, 1, 1)
-STEPS = 365 * 96                     # 365 days (in a leap year, 31 December is left out)
+# 365 days (in a leap year, 31 December is left out), or with --all-days every day of the year
+# (used for data/history, the earlier years the price forecasts train on, which must join up).
+STEPS = ((datetime(YEAR + 1, 1, 1) - datetime(YEAR, 1, 1)).days if "--all-days" in sys.argv else 365) * 96
 Q = timedelta(minutes=15)
 
 
@@ -82,6 +85,9 @@ markets = {}
 
 def keep(k, pattern):
     """No downloads for market k: keep the year already published in OUT_DIR, as it is."""
+    if not (OUT_DIR / f"prices-{k}.js").exists():
+        print(f"{k}: no {pattern} in {SRC} and nothing published in {OUT_DIR}; left out")
+        return
     index = (OUT_DIR / "markets.js").read_text(encoding="utf-8")
     prices = (OUT_DIR / f"prices-{k}.js").read_text(encoding="utf-8")
     meta = json.loads(index[index.index("{"):index.rindex("}") + 1])[k]
@@ -186,7 +192,7 @@ if ercot_files:
 else:
     keep("ercot", f"*RTMLZHBSPP_{YEAR}.zip")
 
-order = ["caiso", "ercot", "de", "sa"]
+order = [k for k in ["caiso", "ercot", "de", "sa"] if k in markets]
 # Written as a small index (loaded with the page) plus one price file per market, which the page
 # loads only when that market is opened.
 OUT_DIR.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,8 @@
+# Price forecasting (forecast/) and its tests. The demo itself needs none of this.
+numpy==2.3.2
+pandas==2.3.2
+scipy==1.16.3
+scikit-learn==1.9.1
+lightgbm==4.7.0
+holidays==0.109
+pytest==9.2.0

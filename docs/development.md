@@ -68,6 +68,12 @@ node --test tests/engine.test.js
 - The bundled data is a complete year; CSV uploads in common formats parse correctly.
 - Solar: clipping is bounded and yields are realistic; free energy is never over-used and never
   makes the best plan worse.
+
+`tests/test_forecast.py` checks the price forecasting (`pip install -r forecast/requirements.txt`,
+then `python -m pytest tests/test_forecast.py`): a forecast's features don't change when every
+price from the forecast hour onwards is rewritten, targets line up with lead times, the naive
+benchmark follows its rule, the price scale round-trips spikes and negative prices, and both
+learned models beat the naive forecast on a known daily pattern.
 - Lifetime: matches a hand-calculated NPV, IRR and payback; more cycling means earlier new cells;
   a tax credit lowers the upfront cost but not O&M.
 - Every AI trade can be explained, with consistent numbers.
@@ -97,6 +103,8 @@ python tools/browser_check.py
 python tools/fetch_data.py raw --year 2025      # ~1,000 small public downloads, 20-40 minutes
 python tools/build_markets.py raw --year 2025
 python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
+python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history
+python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
 ```
 
 Texas (ERCOT) can't be downloaded by a script: ERCOT's site and API turn automated requests away.
@@ -117,6 +125,10 @@ assets/app.js               The demo page: controls, charts, full-year worker, k
 assets/data/markets.js      Index of the real markets (loaded with the page)
 assets/data/prices-*.js     A full year of 15-minute prices per market (loaded on demand)
 assets/data/services.js     Yearly grid-services price averages (the defaults)
+assets/data/forecast-*.js   The trained model's forecasts for every hour of the year (loaded on demand)
+data/history/<year>/        Earlier years of prices, in the same format: what the forecasts train on
+forecast/                   Price forecasting in Python: features, models, walk-forward backtest and
+                            its results (forecast/README.md)
 assets/vendor/              Plotly.js (bundled for offline use)
 assets/img/, assets/video/  The demo loop and chart replay (light and dark) and the phone stills
 assets/og.png, og-case-study.png  Link-preview images (the demo; the case study)
@@ -129,8 +141,10 @@ tools/build_project_shot.py Rebuilds the AI Grid Trader phone stills (light and 
 tools/build_demo_video.py   Records the case study's chart replay clip, its stills and the README GIF
 tools/build_webp.py         WebP copies of the phone stills
 tools/writing_numbers.js    Reproduces the numbers quoted in the posts
+tools/case_study_numbers.js Reproduces the results tables in the case study, README and methodology
 tools/serve.py              Local preview through the portfolio's server
 tests/engine.test.js        Automated model tests
+tests/test_forecast.py      Forecasting tests (pytest)
 .github/workflows/          test.yml (every push: model, and the site's browser and image checks),
                             refresh-data.yml (monthly data refresh)
 streamlit_app/              Earlier analyst prototype in Python (Streamlit)

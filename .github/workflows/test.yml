@@ -1,5 +1,6 @@
 # Runs on every push and pull request:
-#   test       the trading model (tests/engine.test.js) and syntax checks
+#   test       the trading model (tests/engine.test.js), the price forecasting (tests/test_forecast.py)
+#              and syntax checks
 #   browsers   the site in real browsers and the release-upgrade check
 #   container  the production image: it builds, the server config is valid, the addresses answer
 #
@@ -29,6 +30,8 @@ jobs:
           node --check assets/engine.js
           node --check assets/app.js
           node --check tools/writing_numbers.js
+          node --check tools/case_study_numbers.js
+          node --check forecast/evaluate.js
 
       - name: Model tests
         run: node --test tests/engine.test.js
@@ -38,7 +41,12 @@ jobs:
           python-version: "3.12"
 
       - name: Python syntax (tools and Streamlit app)
-        run: python -m py_compile tools/*.py streamlit_app/app.py
+        run: python -m py_compile tools/*.py streamlit_app/app.py forecast/*.py
+
+      - name: Forecast tests (features never see the future)
+        run: |
+          pip install -r forecast/requirements.txt
+          python -m pytest tests/test_forecast.py -q
 
   browsers:
     # The pages themselves in Firefox, Chromium and WebKit (Safari's engine), plus an iPad and

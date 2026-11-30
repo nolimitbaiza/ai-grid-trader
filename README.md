@@ -21,11 +21,14 @@ first visit.
 
 ## Highlights
 
-- **Honest benchmark.** The agent trades on a *forecast*, never the real future, and is scored
-  on what actually happened. It's compared with perfect hindsight (the most any strategy could
-  earn) and with a simple rule-based bot.
-- **A full year of real prices** for four markets, with the agent re-planning every hour.
-  It captures 93–95% of the hindsight maximum.
+- **A trained price forecast.** The agent plans on a forecast from a model trained only on
+  earlier prices (LASSO, retrained monthly, tested walk-forward), never the real future, and is
+  scored on what actually happened. See [the forecasting write-up](forecast/README.md).
+- **Honest benchmarks.** It's compared with perfect hindsight (the most any strategy could earn)
+  and with a simple rule-based bot, on a full year of real prices in four markets: 91–95% of the
+  hindsight maximum where prices follow a daily pattern, 62–66% where money comes from spikes.
+- **Forecasts judged by what they earn.** The forecast with the lowest error wasn't the most
+  profitable, so the demo's model was chosen by trading a year on each candidate.
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
 - **The whole business case:** grid services, capacity payments and co-located solar on top of
@@ -35,17 +38,18 @@ first visit.
 
 ## Results
 
-Full-year simulation with the default 100 MWh / 25 MW battery on 2025 prices:
+Full-year simulation with the default 100 MWh / 25 MW battery on 2025 prices, planning on the
+trained forecast (`node tools/case_study_numbers.js`):
 
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
-| Texas | $1.13M | 93% | −$0.09M | 5.8% | 6.7% |
-| Germany | €2.54M | 95% | −€0.55M | 12.4% | 15.5% |
-| South Australia | A$8.18M | 93% | +A$1.33M | 21.2% | 21.2% |
+| Texas | $0.75M | 62% | −$0.09M | 3.8% | 4.8% |
+| Germany | €2.45M | 91% | −€0.55M | 11.9% | 15.0% |
+| South Australia | A$5.76M | 66% | +A$1.33M | 14.9% | 14.9% |
 
-Revenue is after battery wear. "All streams" adds grid services and capacity payments. Results are
-simulated and illustrative, and past prices don't guarantee future revenue.
+Revenue is after battery wear. "All streams" adds grid services and capacity payments. The
+forecasts are out of sample; results are illustrative, and past prices don't guarantee future revenue.
 
 ## How it works
 
@@ -56,17 +60,20 @@ reward = arbitrage cash − battery wear − micro-cycling penalty
 ```
 
 The problem is modeled as a Markov decision process over time, state of charge and operating mode,
-then solved exactly with dynamic programming. No model training is needed, so results are fast and
-reproducible. In forecast mode the agent re-plans every hour using only a 24-hour forecast, and is
-scored on the prices that actually occurred.
+then solved exactly with dynamic programming, so plans are fast and reproducible. The agent
+re-plans every hour on a 24-hour price forecast and is scored on the prices that actually occurred.
+The forecast comes from models trained in Python on earlier prices ([forecast/](forecast/README.md)):
+a naive benchmark, a LASSO regression per hour of the day and gradient-boosted trees (LightGBM),
+retrained every month and compared out of sample.
 
 ## Tech stack
 
 | Area | Tools |
 |---|---|
 | Application | JavaScript, HTML, CSS, Plotly.js, Web Workers, service workers |
-| Data pipelines | Python, with public data from CAISO, AEMO and Energy-Charts |
-| Testing | Node.js test runner, Playwright, axe-core |
+| Data pipelines | Python, with public data from CAISO, ERCOT, AEMO and Energy-Charts |
+| Forecasting | Python, pandas, scikit-learn (LASSO), LightGBM, walk-forward backtesting |
+| Testing | Node.js test runner, pytest, Playwright, axe-core |
 | Delivery | GitHub Actions, Docker, Caddy, Railway, Cloudflare |
 
 ## Run it locally
@@ -79,6 +86,7 @@ this one once:
 git clone https://github.com/nolimitbaiza/portfolio ../portfolio
 python tools/serve.py        # then open http://localhost:8600/ai-grid-trader
 node --test tests/engine.test.js
+python -m pytest tests/test_forecast.py   # after: pip install -r forecast/requirements.txt
 ```
 
 GitHub Actions runs the model tests on every push, and the site's own checks with this checkout:

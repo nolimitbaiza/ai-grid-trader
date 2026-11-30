@@ -11,12 +11,12 @@ For a description of every feature and setting, see the guide in the
 
 | To… | Do this |
 |---|---|
-| Talk someone through it | Click **Present** or press **F**. It goes full screen and walks through the story one step at a time, in large type: the market's prices, the AI's first buy and first sell (each with why it made that trade), the rest of the 48 hours, the result against the rule-based bot, the full year and the battery's lifetime, then a closing screen with QR codes for the case study and LinkedIn. **→**, **Space** or a presentation clicker moves on; **←** goes back; **1–7** switches market; **Esc** leaves. |
+| Talk someone through it | Click **Present** or press **F**. It goes full screen and walks through the story one step at a time, in large type: the market's prices, the AI's first buy and first sell (each with why it made that trade), the rest of the 48 hours, the result against the rule-based bot, the full year and the battery's lifetime, then a closing screen with QR codes for the case study and LinkedIn. **→**, **Space** or a presentation clicker moves on; **←** goes back; **1–8** switches market; **Esc** leaves. |
 | Run it unattended on a screen | Open **[baizakisaev.com/ai-grid-trader?kiosk=1](https://baizakisaev.com/ai-grid-trader?kiosk=1)**. It goes full-window and auto-plays every market while the headline numbers count up, with a QR code to LinkedIn in the corner. Scrolling keeps it playing; a tap, click or key hands control to the visitor; after 60 s idle it starts again. |
 | Start or stop auto-play by hand | Click **Auto-play**, or press **K** |
 | Switch market | Click a chip, or press **1–8** (four simulated, then California, Texas, Germany, South Australia) |
 | Show a different 48 hours | Click **New day** or press **N** (real markets: or pick dates from the menu) |
-| Show the realistic vs. ideal agent | **Agent sees: Forecast / Perfect hindsight**, or press **H** |
+| Show the realistic vs. ideal agent | **Agent sees: Trained forecast / Simulated / Perfect hindsight**, or press **H** for hindsight |
 | Explain a decision | Click any ▲ or ▼ on the chart, or **explain the first trade** below it |
 | Make the point about battery health | Drag **Wear cost per cycle** to $0 and watch the AI start micro-cycling |
 | Talk beyond trading | Scroll to **Revenue streams** and **Battery lifetime** |
