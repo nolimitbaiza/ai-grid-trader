@@ -16,10 +16,18 @@ Downloads expected in <download_dir> (all public):
   California (CAISO OASIS, SP15 hub, day-ahead), any number of zips covering 2025 (each request < 31 days):
     caiso_*.zip  https://oasis.caiso.com/oasisapi/SingleZip?queryname=PRC_LMP&startdatetime=20250101T08:00-0000
                  &enddatetime=20250201T08:00-0000&version=1&market_run_id=DAM&node=TH_SP15_GEN-APND&resultformat=6
+  Texas (ERCOT), the yearly file of real-time 15-minute hub and load-zone prices, downloaded by hand:
+    *RTMLZHBSPP_2025.zip  "Historical RTM Load Zone and Hub Prices" on https://www.ercot.com/mktinfo/prices
+                 (keep ERCOT's file name). ERCOT's site and API turn away scripts, so tools/fetch_data.py
+                 can't fetch it. Without it, the Texas year already in assets/data is kept as it is.
+
+A market with no downloads keeps the year already published in assets/data (the monthly refresh
+downloads everything it can and fails first if a download fails, so in practice that is Texas).
 
 Times are converted to each market's *standard* time all year (no daylight-saving jumps), so every
 day has exactly 96 quarter-hours. Germany switched from hourly to 15-minute day-ahead prices on
 1 Oct 2025; hourly prices are repeated across their four quarter-hours.
+Needs openpyxl for the ERCOT file (pip install openpyxl).
 """
 import csv
 import glob
@@ -71,56 +79,114 @@ def typical_day(grid):
 
 markets = {}
 
+
+def keep(k, pattern):
+    """No downloads for market k: keep the year already published in OUT_DIR, as it is."""
+    index = (OUT_DIR / "markets.js").read_text(encoding="utf-8")
+    prices = (OUT_DIR / f"prices-{k}.js").read_text(encoding="utf-8")
+    meta = json.loads(index[index.index("{"):index.rindex("}") + 1])[k]
+    meta["prices"] = json.loads(prices[prices.index("= [") + 2:prices.rindex("]") + 1])
+    meta.pop("days", None)
+    markets[k] = meta
+    print(f"{k}: no {pattern} in {SRC}; keeping the published {meta['year']} prices")
+
+
 # ---- Germany: Energy-Charts, unix seconds -> CET (UTC+1) standard time
-points = []
-for f in sorted(glob.glob(str(SRC / "de_*.json"))):
-    js = json.load(open(f))
-    ts = js["unix_seconds"]
-    for i, (t, p) in enumerate(zip(ts, js["price"])):
-        if p is None:
-            continue
-        step = (ts[i + 1] - t) // 60 if i + 1 < len(ts) else (t - ts[i - 1]) // 60
-        local = datetime.fromtimestamp(t, timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
-        points.append((local, p, int(step)))
-grid, filled = to_grid(points)
-markets["de"] = dict(label="Germany", name="Germany-Luxembourg day-ahead", currency="€", unit="EUR/MWh",
-                     tz="CET, UTC+1 all year", source="Bundesnetzagentur | SMARD.de via Energy-Charts (CC BY 4.0)")
-markets["de"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
-print("de", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
+files = sorted(glob.glob(str(SRC / "de_*.json")))
+if not files:
+    keep("de", "de_*.json")
+else:
+    points = []
+    for f in files:
+        js = json.load(open(f))
+        ts = js["unix_seconds"]
+        for i, (t, p) in enumerate(zip(ts, js["price"])):
+            if p is None:
+                continue
+            step = (ts[i + 1] - t) // 60 if i + 1 < len(ts) else (t - ts[i - 1]) // 60
+            local = datetime.fromtimestamp(t, timezone.utc).replace(tzinfo=None) + timedelta(hours=1)
+            points.append((local, p, int(step)))
+    grid, filled = to_grid(points)
+    markets["de"] = dict(label="Germany", name="Germany-Luxembourg day-ahead", currency="€", unit="EUR/MWh",
+                         tz="CET, UTC+1 all year", source="Bundesnetzagentur | SMARD.de via Energy-Charts (CC BY 4.0)")
+    markets["de"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    print("de", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
 # ---- South Australia: AEMO 5-minute dispatch prices, market time AEST (UTC+10, no DST), interval-ending
-points = []
-for f in sorted(glob.glob(str(SRC / "sa_*.csv"))):
-    for r in csv.DictReader(open(f)):
-        end = datetime.strptime(r["SETTLEMENTDATE"], "%Y/%m/%d %H:%M:%S")
-        points.append((end - timedelta(minutes=5), float(r["RRP"]), 5))
-grid, filled = to_grid(points)
-markets["sa"] = dict(label="South Australia", name="NEM South Australia (SA1) spot", currency="A$", unit="AUD/MWh",
-                     tz="AEST market time, UTC+10", source="Australian Energy Market Operator (AEMO)")
-markets["sa"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
-print("sa", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
+files = sorted(glob.glob(str(SRC / "sa_*.csv")))
+if not files:
+    keep("sa", "sa_*.csv")
+else:
+    points = []
+    for f in files:
+        for r in csv.DictReader(open(f)):
+            end = datetime.strptime(r["SETTLEMENTDATE"], "%Y/%m/%d %H:%M:%S")
+            points.append((end - timedelta(minutes=5), float(r["RRP"]), 5))
+    grid, filled = to_grid(points)
+    markets["sa"] = dict(label="South Australia", name="NEM South Australia (SA1) spot", currency="A$", unit="AUD/MWh",
+                         tz="AEST market time, UTC+10", source="Australian Energy Market Operator (AEMO)")
+    markets["sa"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    print("sa", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
 # ---- California: CAISO OASIS day-ahead hourly LMP, GMT -> PST (UTC-8) standard time
-points, seen = [], set()
-for f in sorted(glob.glob(str(SRC / "caiso_*.zip"))):
-    z = zipfile.ZipFile(f)
-    name = z.namelist()[0]
-    if not name.endswith(".csv"):
-        print("  skipping (not data):", f)
-        continue
-    for r in csv.DictReader(io.TextIOWrapper(z.open(name))):
-        if r["LMP_TYPE"] != "LMP" or r["INTERVALSTARTTIME_GMT"] in seen:
+files = sorted(glob.glob(str(SRC / "caiso_*.zip")))
+if not files:
+    keep("caiso", "caiso_*.zip")
+else:
+    points, seen = [], set()
+    for f in files:
+        z = zipfile.ZipFile(f)
+        name = z.namelist()[0]
+        if not name.endswith(".csv"):
+            print("  skipping (not data):", f)
             continue
-        seen.add(r["INTERVALSTARTTIME_GMT"])
-        t = datetime.fromisoformat(r["INTERVALSTARTTIME_GMT"].replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
-        points.append((t - timedelta(hours=8), float(r["MW"]), 60))
-grid, filled = to_grid(points)
-markets["caiso"] = dict(label="California", name="CAISO SP15 trading hub, day-ahead", currency="$", unit="USD/MWh",
-                        tz="PST, UTC−8 all year", source="California ISO OASIS")
-markets["caiso"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
-print("caiso", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
+        for r in csv.DictReader(io.TextIOWrapper(z.open(name))):
+            if r["LMP_TYPE"] != "LMP" or r["INTERVALSTARTTIME_GMT"] in seen:
+                continue
+            seen.add(r["INTERVALSTARTTIME_GMT"])
+            t = datetime.fromisoformat(r["INTERVALSTARTTIME_GMT"].replace("Z", "+00:00")).astimezone(timezone.utc).replace(tzinfo=None)
+            points.append((t - timedelta(hours=8), float(r["MW"]), 60))
+    grid, filled = to_grid(points)
+    markets["caiso"] = dict(label="California", name="CAISO SP15 trading hub, day-ahead", currency="$", unit="USD/MWh",
+                            tz="PST, UTC−8 all year", source="California ISO OASIS")
+    markets["caiso"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    print("caiso", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
 
-order = ["caiso", "de", "sa"]
+# ---- Texas: ERCOT real-time 15-minute settlement point price at the Hub Average (HB_HUBAVG).
+# Times are Central Prevailing Time, hour-ending, with a flag for the repeated hour in November;
+# they are moved to CST (UTC-6) all year.
+def us_dst(t, repeated):
+    """True if naive local start time t is in US daylight time (2nd Sunday of March to 1st Sunday of November)."""
+    mar = datetime(t.year, 3, 8 + (6 - datetime(t.year, 3, 8).weekday()) % 7, 2)
+    nov = datetime(t.year, 11, 1 + (6 - datetime(t.year, 11, 1).weekday()) % 7, 1)
+    if nov <= t < nov + timedelta(hours=1):                       # 01:00-02:00 happens twice
+        return not repeated
+    return mar <= t < nov
+
+
+ercot_files = sorted(glob.glob(str(SRC / f"*RTMLZHBSPP_{YEAR}.zip")))
+if ercot_files:
+    from openpyxl import load_workbook
+    z = zipfile.ZipFile(ercot_files[-1])
+    book = load_workbook(io.BytesIO(z.read(z.namelist()[0])), read_only=True)
+    points = []
+    for sheet in book.worksheets:                                  # one sheet per month
+        for r in sheet.iter_rows(min_row=2, values_only=True):
+            if r[4] != "HB_HUBAVG":
+                continue
+            t = datetime.strptime(r[0], "%m/%d/%Y") + timedelta(hours=int(r[1]) - 1, minutes=15 * (int(r[2]) - 1))
+            if us_dst(t, r[3] == "Y"):
+                t -= timedelta(hours=1)
+            points.append((t, float(r[6]), 15))
+    grid, filled = to_grid(points)
+    markets["ercot"] = dict(label="Texas", name="ERCOT Hub Average, real-time", currency="$", unit="USD/MWh",
+                            tz="CST, UTC−6 all year", source="Electric Reliability Council of Texas (ERCOT)")
+    markets["ercot"].update(start=START.strftime("%Y-%m-%d %H:%M"), year=YEAR, typical=typical_day(grid), prices=grid)
+    print("ercot", len(points), "points, filled", filled, "min", min(grid), "max", max(grid))
+else:
+    keep("ercot", f"*RTMLZHBSPP_{YEAR}.zip")
+
+order = ["caiso", "ercot", "de", "sa"]
 # Written as a small index (loaded with the page) plus one price file per market, which the page
 # loads only when that market is opened.
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -131,11 +197,12 @@ for k in order:
     meta["prices"] = None
     index[k] = meta
     with open(OUT_DIR / f"prices-{k}.js", "w", encoding="utf-8") as f:
-        f.write(f"/* {markets[k]['name']}, {YEAR}, 15-minute prices ({markets[k]['unit']}). Source: {markets[k]['source']}.\n")
+        f.write(f"/* {markets[k]['name']}, {markets[k]['year']}, 15-minute prices ({markets[k]['unit']}). Source: {markets[k]['source']}.\n")
         f.write("   Generated by tools/build_markets.py; loaded by the page when this market is opened. */\n")
         f.write(f"window.GRID_MARKETS.{k}.prices = " + json.dumps(markets[k]["prices"], separators=(",", ":")) + ";\n")
 with open(OUT_DIR / "markets.js", "w", encoding="utf-8") as f:
-    f.write(f"/* Real wholesale prices for calendar year {YEAR}, 15-minute steps, standard time: the index.\n")
+    f.write(f"/* Real wholesale prices for calendar year {YEAR} (each market lists its year), 15-minute steps,\n")
+    f.write("   standard time: the index.\n")
     f.write("   Prices are in prices-<market>.js. Generated by tools/build_markets.py. */\n")
     f.write("window.GRID_MARKETS = " + json.dumps(index, ensure_ascii=False, separators=(",", ":")) + ";\n")
 for p in sorted(OUT_DIR.glob("*.js")):

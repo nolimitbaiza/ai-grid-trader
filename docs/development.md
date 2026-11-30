@@ -99,6 +99,13 @@ python tools/build_markets.py raw --year 2025
 python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
 ```
 
+Texas (ERCOT) can't be downloaded by a script: ERCOT's site and API turn automated requests away.
+Download its two yearly files by hand from [ercot.com/mktinfo/prices](https://www.ercot.com/mktinfo/prices)
+into `raw/`, keeping ERCOT's file names: *Historical RTM Load Zone and Hub Prices* (prices) and
+*Historical DAM Clearing Prices for Capacity* (grid services). Without them the builders keep the
+Texas year already published, so the monthly refresh moves the other markets to a new year and
+leaves Texas on its old one until its files are added.
+
 **Repository layout:**
 
 ```

@@ -7,8 +7,8 @@
 **A browser-based simulator of AI-driven trading for grid-scale batteries.**
 
 The agent buys electricity when it is cheap, sells when it is expensive, and treats battery wear as
-a real cost. Try it on simulated markets, a full year of real prices from California, Germany and
-South Australia, or your own price file.
+a real cost. Try it on simulated markets, a full year of real prices from California, Texas,
+Germany and South Australia, or your own price file.
 
 **[Open the live demo](https://baizakisaev.com/ai-grid-trader)**
 
@@ -24,7 +24,7 @@ first visit.
 - **Honest benchmark.** The agent trades on a *forecast*, never the real future, and is scored
   on what actually happened. It's compared with perfect hindsight (the most any strategy could
   earn) and with a simple rule-based bot.
-- **A full year of real prices** for three markets, with the agent re-planning every hour.
+- **A full year of real prices** for four markets, with the agent re-planning every hour.
   It captures 93–95% of the hindsight maximum.
 - **"Why this trade?"** Click any buy or sell to see what the AI expected, its margin after losses
   and wear, and what actually happened.
@@ -40,6 +40,7 @@ Full-year simulation with the default 100 MWh / 25 MW battery on 2025 prices:
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
+| Texas | $1.13M | 93% | −$0.09M | 5.8% | 6.7% |
 | Germany | €2.54M | 95% | −€0.55M | 12.4% | 15.5% |
 | South Australia | A$8.18M | 93% | +A$1.33M | 21.2% | 21.2% |
 

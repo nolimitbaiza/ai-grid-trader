@@ -39,6 +39,7 @@ A full calendar year (365 days, 15-minute steps) for each market, currently **20
 | Market | Prices | Source |
 |---|---|---|
 | California | CAISO SP15 trading hub, day-ahead (USD) | [CAISO OASIS](https://oasis.caiso.com) |
+| Texas | ERCOT Hub Average, real-time, 15-minute (USD) | [ERCOT](https://www.ercot.com/mktinfo/prices) |
 | Germany | Germany-Luxembourg day-ahead (EUR) | Bundesnetzagentur / SMARD.de via [Energy-Charts](https://energy-charts.info), CC BY 4.0 |
 | South Australia | NEM SA1 spot (AUD) | [AEMO](https://aemo.com.au) |
 
@@ -55,6 +56,7 @@ revenue, ROI and payback come from this, not from scaling up 48 hours. With the 
 | Market | AI energy-trading revenue | Of hindsight max | Rule-based bot | ROI, trading only | ROI, all streams |
 |---|---|---|---|---|---|
 | California | $0.87M | 95% | −$0.36M | 4.4% | 13.6% |
+| Texas | $1.13M | 93% | −$0.09M | 5.8% | 6.7% |
 | Germany | €2.54M | 95% | −€0.55M | 12.4% | 15.5% |
 | South Australia | A$8.18M | 93% | +A$1.33M | 21.2% | 21.2% |
 
@@ -103,13 +105,14 @@ same reserved megawatt:
 | Market | Product | 2025 average, per MW per hour | Source |
 |---|---|---|---|
 | California | Regulation up + regulation down, day-ahead (mileage not included) | $7.2 | CAISO OASIS |
+| Texas | Regulation up + regulation down, day-ahead | $4.6 | ERCOT |
 | Germany | FCR (primary frequency reserve) | €15.2 (aFRR up + down: €33.6) | regelleistung.net |
 | South Australia | Six contingency FCAS markets combined (raise and lower, 6 s / 60 s / 5 min) | A$5.6 | AEMO |
 
 In South Australia no power is reserved by default, because trading pays far more there. Prices
 tend to fall as more batteries join these small markets. **Capacity payments are an illustrative
 assumption:** California pays for capacity through resource adequacy contracts, whose prices vary
-widely; Germany and Australia's NEM have no capacity payment.
+widely; Texas (an energy-only market), Germany and Australia's NEM have no capacity payment.
 
 ## Costs and tax credit
 
@@ -119,6 +122,7 @@ Default installed costs are 2025 benchmarks for a utility-scale 4-hour battery, 
 | Market | Installed cost | New cells (battery part) | Basis |
 |---|---|---|---|
 | California | $280/kWh, minus a 30% investment tax credit | $150/kWh | BloombergNEF 2025 US turnkey average ($219) + ~$60 installation and grid connection (Ember, 2025); federal storage ITC (IRC §48E) |
+| Texas | $280/kWh, minus a 30% investment tax credit | $150/kWh | The same US benchmark and tax credit as California |
 | Germany | €205/kWh | €120/kWh | BloombergNEF 2025 Europe turnkey average ($177 ≈ €155) + ~€50 installation and grid connection |
 | South Australia | A$385/kWh | A$265/kWh | CSIRO GenCost 2025-26, 4-hour battery (A$265 battery + A$120 balance of plant) |
 
@@ -145,10 +149,11 @@ AI agent:
 | Market | Revenue per year | Lifetime value (NPV) | IRR | Payback |
 |---|---|---|---|---|
 | California (30% tax credit) | $2.67M | −$0.9M | 7.2% | 8.5 years |
+| Texas (30% tax credit) | $1.32M | −$12.6M | −6.3% | Not within 15 years |
 | Germany | €3.17M | +€2.5M | 10.0% | 7.3 years |
 | South Australia | A$8.18M | +A$21.1M | 16.5% | 5.2 years |
 
-The rule-based bot loses money over the project life in all three markets. Installed cost, the tax
+The rule-based bot loses money over the project life in all four markets. Installed cost, the tax
 credit, and the services and capacity prices are the big levers; set them to your own numbers.
 
 > Results are illustrative. For real markets, annual figures come from simulating a full year; for

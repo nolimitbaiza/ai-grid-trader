@@ -103,5 +103,9 @@ if SERVICES:
                 f"&productType={prod}&market=CAPACITY&exportFormat=xlsx", f"de/{prod}_{d}.xlsx", 0.3, is_zip)
         d += timedelta(days=1)
 
+# ---- Texas (ERCOT) can't be fetched by a script: its site and API turn automated requests away.
+print(f"Texas (ERCOT): download by hand from https://www.ercot.com/mktinfo/prices into {OUT}: the {YEAR} files of\n"
+      f"  'Historical RTM Load Zone and Hub Prices' (prices) and 'Historical DAM Clearing Prices for Capacity'\n"
+      f"  (grid services). Without them, the build keeps the Texas year already published.", flush=True)
 print(f"Done: {stats['new']} downloaded, {stats['kept']} already there, {len(stats['failed'])} failed", flush=True)
 sys.exit(1 if stats["failed"] else 0)

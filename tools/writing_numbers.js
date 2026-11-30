@@ -14,6 +14,7 @@ require(path.join(ROOT, "assets", "data", "markets.js"));
 // `aug`: new cells per kWh; `res`: share of power reserved for grid services (not traded).
 const MARKETS = {
   caiso: { name: "California", cur: "$", aug: 150, res: 20 },
+  ercot: { name: "Texas", cur: "$", aug: 150, res: 20 },
   de: { name: "Germany", cur: "€", aug: 120, res: 20 },
   sa: { name: "South Australia", cur: "A$", aug: 265, res: 0 },
 };
