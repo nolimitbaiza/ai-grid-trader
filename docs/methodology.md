@@ -26,12 +26,13 @@ and reproducible every time.
 
 **Trained forecast (the default for real markets).** The agent never sees the real future. Every
 hour it gets a fresh 24-hour forecast, re-plans, executes the next hour, and is scored on the
-prices that actually happened. The forecast comes from a model trained only on earlier prices: a
-LASSO regression for each hour of the day on the same hour's price one, two and seven days
-earlier, recent prices, the calendar and the height of the sun, trained on prices back to 2023 and
-retrained every month (walk-forward). It was chosen over a naive forecast and gradient-boosted trees
-by what the agent earned on each in 2024 and 2025, not by forecast error; method and results are in
-[forecast/README.md](../forecast/README.md).
+prices that actually happened. The forecast comes from a LASSO regression for each hour of the
+day on the same hour's price one, two and seven days earlier, recent prices, the calendar, the
+height of the sun, and the market operator's own published forecasts of demand, wind and solar
+(Texas: demand only), each used only from the time it was published. It is trained on data back to
+2023 and retrained every month (walk-forward). It was chosen over a naive forecast, gradient-boosted
+trees and both models on prices alone by what the agent earned on each in 2024 and 2025, not by
+forecast error; method and results are in [forecast/README.md](../forecast/README.md).
 
 **Grid services, chosen every hour.** Each hour (in Germany, each 4-hour block) the agent also
 decides how much of its power to hold back for frequency services: none, part or all of it. Power
@@ -69,6 +70,11 @@ Times are each market's standard time all year (no daylight-saving jumps); hourl
 repeated across their quarter-hours. Each market's prices load only when that market is opened,
 so the first visit stays light.
 
+The trained forecast also uses the operators' published forecasts of demand, wind and solar, kept
+in `data/outside` with the time each was published: CAISO OASIS, EIA-930 (ERCOT's demand
+forecast), the German transmission operators' forecasts via Energy-Charts, and AEMO's pre-dispatch
+outlook (PDPASA). Details are in [forecast/README.md](../forecast/README.md#outside-information).
+
 **Full-year results.** For a real market, the page runs the agent through all 8,760 hours of the
 year in the background (a few seconds), re-planning every hour on the trained forecast with a
 24-hour look-ahead. Perfect hindsight is one optimisation over the whole year on actual prices.
@@ -77,16 +83,16 @@ Annual revenue, ROI and payback come from this, not from scaling up 48 hours. Wi
 
 | Market | AI trading | AI grid services | Power held on average | Of hindsight max | Rule-based bot | ROI, all streams |
 |---|---|---|---|---|---|---|
-| California | $0.24M | $1.34M | 22.7 MW | 94% | −$0.08M | 15.7% |
-| Texas | $0.16M | $0.87M | 23.3 MW | 58% | +$0.07M | 5.3% |
-| Germany | €1.16M | €2.50M | 20.2 MW | 84% | +€0.07M | 17.8% |
-| South Australia | A$5.51M | A$0.39M | 7.9 MW | 65% | +A$1.29M | 15.3% |
+| California | $0.40M | $1.19M | 20.9 MW | 94% | −$0.08M | 15.7% |
+| Texas | $0.23M | $0.84M | 22.9 MW | 59% | +$0.07M | 5.5% |
+| Germany | €1.49M | €2.30M | 18.8 MW | 87% | +€0.07M | 18.5% |
+| South Australia | A$5.92M | A$0.38M | 6.3 MW | 70% | +A$1.29M | 16.4% |
 
 Revenue is after battery wear (NREL's model at 25 °C). The rule-based bot's figure is its trading plus the fixed share's
 grid services. "All streams" adds capacity payments ([below](#revenue-streams)); ROI is on the
 installed cost after any tax credit. Trading alone, with a fixed 20% held back (`node
-tools/case_study_numbers.js --fixed`), the agent earns $0.86M, $0.72M, €2.49M and A$5.69M: 96%,
-60%, 93% and 65% of the trading-only maximum.
+tools/case_study_numbers.js --fixed`), the agent earns $0.87M, $0.75M, €2.54M and A$6.03M: 97%,
+63%, 95% and 69% of the trading-only maximum.
 
 The 48-hour chart opens on a representative window (the median price spread of the year), not a
 cherry-picked one; any other day can be picked from the date menu.
@@ -200,9 +206,9 @@ AI agent:
 | Market | Revenue per year | Lifetime value (NPV) | IRR | Payback |
 |---|---|---|---|---|
 | California (30% tax credit) | $3.08M | +$3.7M | 11.0% | 7.2 years |
-| Texas (30% tax credit) | $1.04M | −$13.9M | −7.5% | Not within 15 years |
-| Germany | €3.66M | +€8.2M | 14.2% | 6.1 years |
-| South Australia | A$5.89M | +A$5.2M | 10.3% | 7.3 years |
+| Texas (30% tax credit) | $1.07M | −$13.6M | −7.0% | Not within 15 years |
+| Germany | €3.78M | +€9.2M | 14.9% | 5.8 years |
+| South Australia | A$6.30M | +A$8.2M | 11.5% | 6.8 years |
 
 The agent needs no new cells within 15 years in any market; health at 15 years is 92%, 93%, 88%
 and 81%. The rule-based bot cycles three to seven times as much in California, Texas and Germany,

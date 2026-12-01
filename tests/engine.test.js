@@ -146,6 +146,15 @@ test("full year: hindsight is the maximum, limits hold, months add up", () => {
   assert.ok(r.ai.net > r.bot.net, "AI beats the rule-based bot over the year");
 });
 
+test("full year on a trained model's forecast: the result can be posted back from the demo's worker", () => {
+  const m = MARKETS.caiso, prices = Float64Array.from(m.prices.slice(0, 14 * 96)), start = E.parseNaive(m.start);
+  const H = prices.length / 4, hourly = new Float32Array(H * 24);
+  for (let h = 0; h < H; h++) for (let k = 0; k < 24; k++) hourly[h * 24 + k] = prices[Math.min(H - 1, h + k) * 4];
+  const r = E.annual(prices, start, { ...DEFAULT_BATTERY, cap: 50 }, { mode: "forecast", model: hourly });
+  assert.equal(r.useForecast, true);
+  assert.doesNotThrow(() => structuredClone(r), "no functions in the result");
+});
+
 test("bundled market data: a full year of finite 15-minute prices", () => {
   for (const [k, m] of Object.entries(MARKETS)) {
     assert.equal(m.prices.length, 365 * 96, `${k}: length`);

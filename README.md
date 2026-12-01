@@ -21,12 +21,13 @@ first visit.
 
 ## Highlights
 
-- **A trained price forecast.** The agent plans on a forecast from a model trained only on
-  earlier prices (LASSO, retrained monthly, tested walk-forward), never the real future, and is
-  scored on what actually happened. See [the forecasting write-up](forecast/README.md).
+- **A trained price forecast.** The agent plans on a forecast from a model trained on earlier
+  prices and on the grid operators' own published forecasts of demand, wind and solar, each used
+  only from the moment it was published (LASSO, retrained monthly, tested walk-forward), never the
+  real future, and is scored on what actually happened. See [the forecasting write-up](forecast/README.md).
 - **Honest benchmarks.** It's compared with perfect hindsight (the most any strategy could earn)
   and with a simple rule-based bot, on a full year of real prices in four markets: counting trading
-  and grid services, 84–94% of the hindsight maximum where prices follow a daily pattern, 58–65%
+  and grid services, 87–94% of the hindsight maximum where prices follow a daily pattern, 59–70%
   where money comes from spikes.
 - **Grid services chosen every hour.** Each hour the agent decides how much power to hold back for
   frequency services instead of trading it, under each market's rules (how long it must be able to
@@ -34,10 +35,11 @@ first visit.
   [the grid-services write-up](grid-services/README.md).
 - **Forecasts judged by what they earn.** Over seven market-years (2024 and 2025), gradient-boosted
   trees often had the lower error, but the agent earned more on the LASSO forecast every time: the
-  trees flatten the daily price range a battery trades on. The model was chosen by trading on it.
+  trees flatten the daily price range a battery trades on. Adding the operators' forecasts raised
+  what LASSO earned in all seven, by 1.5 to 7 points. The model was chosen by trading on it.
 - **Reinforcement learning, measured against exact optimisation.** A batch RL agent (fitted
   Q-iteration) trained on the same price history earned 2–26 points less than dynamic programming on
-  the forecast, in all four markets, and in Texas its result swung with the random seed alone. See
+  a forecast from the same prices, in all four markets, and in Texas its result swung with the random seed alone. See
   [the RL write-up](rl/README.md).
 - **Battery wear from a cell-ageing model.** Wear follows NREL's ageing model for grid-scale LFP
   cells (ported and checked against NREL's code to within 0.3 points of capacity over 15 years):
@@ -57,10 +59,10 @@ trained forecast (`node tools/case_study_numbers.js`):
 
 | Market | AI: trading + grid services | From grid services | Of hindsight max | Rule-based bot | ROI, all streams |
 |---|---|---|---|---|---|
-| California | $1.58M | $1.34M | 94% | −$0.08M | 15.7% |
-| Texas | $1.04M | $0.87M | 58% | +$0.07M | 5.3% |
-| Germany | €3.66M | €2.50M | 84% | +€0.07M | 17.8% |
-| South Australia | A$5.89M | A$0.39M | 65% | +A$1.29M | 15.3% |
+| California | $1.58M | $1.19M | 94% | −$0.08M | 15.7% |
+| Texas | $1.07M | $0.84M | 59% | +$0.07M | 5.5% |
+| Germany | €3.78M | €2.30M | 87% | +€0.07M | 18.5% |
+| South Australia | A$6.30M | A$0.38M | 70% | +A$1.29M | 16.4% |
 
 Revenue is after battery wear, from NREL's cell-ageing model at 25 °C. The AI chooses its grid-services share every hour; the bot holds a
 fixed 20% (none in South Australia). "All streams" adds capacity payments (California only). The
@@ -79,9 +81,10 @@ then solved exactly with dynamic programming, so plans are fast and reproducible
 re-plans every hour on a 24-hour price forecast and is scored on the prices that actually occurred.
 Each hour it also chooses how much power to hold back for grid services, from forecasts of energy
 and service prices, keeping enough energy and room to deliver it.
-The forecast comes from models trained in Python on earlier prices ([forecast/](forecast/README.md)):
-a naive benchmark, a LASSO regression per hour of the day and gradient-boosted trees (LightGBM),
-trained on prices back to 2023, retrained every month and compared out of sample over 2024 and 2025.
+The forecast comes from models trained in Python ([forecast/](forecast/README.md)): a naive
+benchmark, a LASSO regression per hour of the day and gradient-boosted trees (LightGBM), on earlier
+prices alone and with the grid operators' published demand, wind and solar forecasts, trained on
+data back to 2023, retrained every month and compared out of sample over 2024 and 2025.
 
 ## Tech stack
 

@@ -9,6 +9,10 @@
   Boosted    gradient-boosted trees (LightGBM) over the same features, which can pick up
              interactions such as "evening hours after a hot week".
 
+Lasso and Boosted use prices and the calendar only. LassoX and BoostedX ("lasso_x", "boosted_x") are
+the same models with the market operators' published forecasts of demand, wind and solar added (the
+x_ columns of forecast/outside.py); they are trained only on hours those forecasts cover.
+
 Prices have spikes and negative values, so the learned models work on a variance-stabilised scale
 (asinh of the price minus its median, over its median absolute deviation, as in Uniejewski, Weron
 and Ziel, 2018), with the scale's centre and spread taken from the training data only.
@@ -88,6 +92,10 @@ class Lasso:
         return self.t.back(out)
 
 
+def outside_columns(X):
+    return [c for c in X.columns if c.startswith("x_")]
+
+
 class Boosted:
     name = "boosted"
     label = "Gradient-boosted trees (LightGBM)"
@@ -103,14 +111,45 @@ class Boosted:
         self.params = {**Boosted.params, **params}
         self.rounds = rounds or Boosted.rounds
 
+    outside = False
+
     def fit(self, X, y):
         self.t = Asinh().fit(y)
-        self.model = lgb.train(self.params, lgb.Dataset(scaled(X, self.t), self.t.forward(y)),
+        self.cols = [c for c in X.columns if self.outside or not c.startswith("x_")]
+        self.model = lgb.train(self.params, lgb.Dataset(scaled(X[self.cols], self.t), self.t.forward(y)),
                                num_boost_round=self.rounds)
         return self
 
     def predict(self, X):
-        return self.t.back(self.model.predict(scaled(X, self.t)))
+        return self.t.back(self.model.predict(scaled(X[self.cols], self.t)))
 
 
-MODELS = [Naive, Lasso, Boosted]
+class LassoX(Lasso):
+    name = "lasso_x"
+    label = "LASSO linear model with the operator's demand, wind and solar forecasts"
+    outside = True
+
+    def _design(self, X):
+        return np.column_stack([super()._design(X), X[self.cols].fillna(self.fill).to_numpy(dtype=float)])
+
+    def predict(self, X):
+        # A linear model on the asinh scale can run far past any price it has seen when a feature does
+        # (California's solar forecast beat its record in spring 2025): keep it within the training range.
+        return np.clip(super().predict(X), self.low, self.high)
+
+    def fit(self, X, y):
+        self.low, self.high = float(np.nanmin(y)), float(np.nanmax(y))
+        # Load, wind and solar but not x_net, their exact sum: a linear model on all four can put large
+        # opposite weights on them, which blow up wherever the sum and the parts disagree.
+        self.cols = [c for c in outside_columns(X) if c != "x_net"]
+        self.fill = X[self.cols].median()           # the rare hours with a gap in the forecasts
+        return super().fit(X, y)
+
+
+class BoostedX(Boosted):
+    name = "boosted_x"
+    label = "Gradient-boosted trees with the operator's demand, wind and solar forecasts"
+    outside = True
+
+
+MODELS = [Naive, Lasso, Boosted, LassoX, BoostedX]

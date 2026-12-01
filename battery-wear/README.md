@@ -12,7 +12,10 @@ Now battery wear comes from **NREL's ageing model for grid-scale LFP cells**, us
 - **The agent's prices.** The agent plans with two wear prices taken from the same model: one per
   full cycle, and one for every 15 minutes spent sitting charged.
 
-The demo's "Wear model" switch keeps the flat cost per cycle for comparison.
+The demo's "Wear model" switch keeps the flat cost per cycle for comparison. The figures here were
+computed when the demo's forecast saw prices only; it now also uses the grid operators' demand, wind
+and solar forecasts ([forecast/](../forecast/README.md)), and the current results are in the
+[main README](../README.md#results).
 
 ## The model
 

@@ -9,7 +9,10 @@ energy and service prices and under each market's rules, and is scored on what a
 Every result here counts **trading plus grid services, after battery wear**, against a hindsight
 maximum that chooses both together. Wear here is the flat cost per cycle the demo used at the time;
 with NREL's cell-ageing model, now the default ([battery-wear/](../battery-wear/README.md)), the hourly
-agent's shares of the maximum are unchanged (94%, 58%, 84% and 65%).
+agent's shares of the maximum are unchanged (94%, 58%, 84% and 65%). The energy forecast here is the
+price-only LASSO the demo used at the time. Planning on the demo's current forecast, which also uses
+the market operators' demand, wind and solar forecasts ([forecast/](../forecast/README.md)), raises
+the hourly agent's 2025 shares to 94%, 59%, 87% and 70% (`FORECAST=lasso_x node grid-services/backtest.js`).
 
 ## The model
 
@@ -100,8 +103,8 @@ best fixed share were chosen on 2024 in Texas, Germany and South Australia, then
    what the whole plan earns, as with the energy forecast.
 4. **Services are the easy part.** In California, Texas and Germany the agent earns as much from
    services as hindsight does, or more, and loses its ground on trading. The remaining gap is the
-   energy forecast, which is why "outside information for the forecast" stays first on the list of
-   next steps.
+   energy forecast, which is why outside information for the forecast came next (it has since been
+   added: see the note at the top).
 5. **The headline moves.** In Germany the default battery now earns €3.69M a year from trading and
    services, against €3.11M with the fixed share, and €3.61M more than the rule-based bot, which
    holds a fixed 20% for services. In California the year's income rises from $1.17M to $1.62M, and
@@ -123,7 +126,8 @@ best fixed share were chosen on 2024 in Texas, Germany and South Australia, then
   standard time, so in summer each block is shifted by one hour. South Australia's FCAS is dispatched
   every 5 minutes; here it is decided for each hour as the hour starts.
 - **The gate uses the same energy forecast.** At a day-ahead deadline the agent plans tomorrow on the
-  forecast it has then; a real trader would also see tomorrow's load and weather forecasts.
+  forecast it has then. Here that forecast saw prices only; a real trader would also see tomorrow's
+  load and weather forecasts, as the demo's forecast now does.
 - **Availability is a flat 95%.**
 
 ## Reproduce

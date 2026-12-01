@@ -3,12 +3,14 @@
     python -m forecast.backtest                  all markets, all test years
     python -m forecast.backtest --markets de,sa  some of them
     python -m forecast.backtest --tune           choose LightGBM's settings on the earliest year only
+    python -m forecast.backtest --publish        only rewrite the demo's forecasts from forecast/output
 
 For every month of a test year, each model is trained on everything known before that month
 starts (all earlier years plus the test year so far) and forecasts every hour of the month,
 24 hours ahead, as the agent would have seen it. Nothing from the month being forecast, or later,
 is used to train. The earliest year of each market is only ever training data (and where the
-model settings were chosen). Writes:
+model settings were chosen). The models with outside information (lasso_x, boosted_x) run in the
+years the operators' forecasts in data/outside cover, back to the first year trained on. Writes:
   forecast/output/<market>-<year>-<model>.f32  every model's forecasts: (hours in year x 24) float32
   assets/data/forecast-<market>.js             the demo model's forecasts for the year the demo
                                                shows, which the page loads
@@ -27,14 +29,16 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from . import data, features
-from .models import MODELS, Asinh, Boosted, Lasso, scaled
+from . import data, features, outside
+from .models import MODELS, Asinh, Boosted, Lasso, LassoX, scaled
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "output"
 # The model the demo plans on: the one whose forecasts earned the most in the 2025 backtest
-# (node forecast/evaluate.js), not the one with the lowest error.
-DEMO_MODEL = Lasso
+# (node forecast/evaluate.js), not the one with the lowest error. FALLBACK is used in a year the
+# operators' forecasts (data/outside) don't cover yet.
+DEMO_MODEL = LassoX
+FALLBACK = Lasso
 
 
 def demo_year(market):
@@ -59,13 +63,22 @@ def accuracy(F, A):
                 rank=float(np.nanmean(rank)), mae_by_hour_ahead=by_h)
 
 
+def has_outside(market, year, hp):
+    """Whether the operators' forecasts cover this year and every earlier year the models train on."""
+    have = set(outside.years(market))
+    return all(y in have for y in range(hp.index[0].year, year + 1))
+
+
 def run(market, year, hp=None):
     hp = data.hourly(data.load(market)) if hp is None else hp
     first = hp.index.get_loc(pd.Timestamp(year, 1, 1))
     last = hp.index.get_loc(pd.Timestamp(year, 12, 31, 23)) + 1
     if first < features.HISTORY + 24 * 60:
         raise SystemExit(f"{market}: not enough history before {year} to train on")
-    X, y, issue, target = features.build(hp, market, np.arange(features.HISTORY, last))
+    use_outside = has_outside(market, year, hp)
+    X, y, issue, target = features.build(hp, market, np.arange(features.HISTORY, last),
+                                         outside.load(market) if use_outside else None)
+    covered = X["x_load"].notna().to_numpy() if use_outside else None
     months = [hp.index.get_loc(pd.Timestamp(year, m, 1)) for m in range(1, 13)] + [last]
 
     n_hours = last - first
@@ -75,10 +88,14 @@ def run(market, year, hp=None):
 
     forecasts = {}
     for Model in MODELS:
+        if getattr(Model, "outside", False) and not use_outside:
+            continue
         t0 = time.time()
         F = np.full((n_hours, features.HORIZON), np.nan)
         for a, b in zip(months[:-1], months[1:]):
             train = (target < a) & np.isfinite(y)
+            if getattr(Model, "outside", False):
+                train &= covered
             test = (issue >= a) & (issue < b)
             model = Model().fit(X[train], y[train])
             F[issue[test] - first, X["h"].to_numpy()[test]] = model.predict(X[test])
@@ -102,21 +119,32 @@ def run(market, year, hp=None):
         print(f"  {market} {year} {name:8s} MAE {r['mae']:8.2f}  rMAE {r['rmae']:.3f}  RMSE {r['rmse']:8.2f}  "
               f"rank {r['rank']:.3f}", flush=True)
     if year == demo_year(market):
-        publish(market, forecasts[DEMO_MODEL.name], scale, year)
+        Model = demo_model(market, year, forecasts)
+        publish(market, forecasts[Model.name], scale, year, Model)
     return result
 
 
-def publish(market, F, scale, year):
+def demo_model(market, year, available):
+    """DEMO_MODEL, or the price-only FALLBACK where the operators' forecasts don't cover the year."""
+    if DEMO_MODEL.name in available:
+        return DEMO_MODEL
+    print(f"  {market} {year}: no {DEMO_MODEL.name} forecasts (no outside information); the demo uses {FALLBACK.name}")
+    return FALLBACK
+
+
+def publish(market, F, scale, year, Model):
     """The demo's forecasts: assets/data/forecast-<market>.js, base64 of little-endian int16."""
     meta = data._js_value(data.ROOT / "assets" / "data" / "markets.js", "= {")[market]
     ints = np.round(np.nan_to_num(F) * scale).astype("<i2")
-    info = {"model": DEMO_MODEL.name, "label": DEMO_MODEL.label, "year": year, "hours": len(F),
+    info = {"model": Model.name, "label": Model.label, "year": year, "hours": len(F),
             "scale": scale, "data": base64.b64encode(ints.tobytes()).decode("ascii")}
+    known = ("earlier prices and the market operator's published demand, wind and solar forecasts"
+             if getattr(Model, "outside", False) else "earlier prices only")
     path = data.ROOT / "assets" / "data" / f"forecast-{market}.js"
     with open(path, "w", encoding="utf-8") as f:
-        f.write(f"/* {meta['name']}, {year}: the trained model's price forecasts ({DEMO_MODEL.label}).\n")
-        f.write("   For every hour of the year, 24 hourly prices issued at the start of that hour from earlier\n")
-        f.write("   prices only (walk-forward: retrained each month on everything before it). data: base64 of\n")
+        f.write(f"/* {meta['name']}, {year}: the trained model's price forecasts ({Model.label}).\n")
+        f.write("   For every hour of the year, 24 hourly prices issued at the start of that hour from\n")
+        f.write(f"   {known} (walk-forward: retrained each month on everything before it). data: base64 of\n")
         f.write("   little-endian 16-bit integers, price x scale, hour by hour. Generated by forecast/backtest.py. */\n")
         f.write("window.GRID_FORECASTS = window.GRID_FORECASTS || {};\n")
         f.write(f"window.GRID_FORECASTS.{market} = " + json.dumps(info, separators=(",", ":")) + ";\n")
@@ -150,6 +178,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--markets", default=",".join(data.MARKETS))
     ap.add_argument("--tune", action="store_true")
+    ap.add_argument("--publish", action="store_true")
     a = ap.parse_args()
     markets = a.markets.split(",")
     if a.tune:
@@ -158,6 +187,14 @@ def main():
         return
     path = HERE / "results.json"
     results = json.loads(path.read_text()) if path.exists() else {}
+    if a.publish:
+        for m in markets:
+            year = demo_year(m)
+            r = results[m][str(year)]
+            Model = demo_model(m, year, r["models"])
+            F = np.fromfile(OUT / f"{m}-{year}-{Model.name}.f32", dtype=np.float32).reshape(r["hours"], features.HORIZON)
+            publish(m, F.astype(float), r["scale"], year, Model)
+        return
     for m in markets:
         hp = data.hourly(data.load(m))
         results[m] = {str(y): run(m, y, hp) for y in test_years(m)}   # evaluate.js re-scores them

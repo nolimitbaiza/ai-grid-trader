@@ -34,8 +34,12 @@ function load(key, year) {
   return null;
 }
 
+// The price-only LASSO forecast, which the demo used when this analysis was done (results.json and
+// the README are on it). FORECAST=lasso_x plans on the demo's current one, which also uses the market
+// operators' demand, wind and solar forecasts.
+const MODEL = process.env.FORECAST || "lasso";
 function forecast(key, year) {
-  const f = path.join(ROOT, "forecast", "output", `${key}-${year}-lasso.f32`);
+  const f = path.join(ROOT, "forecast", "output", `${key}-${year}-${MODEL}.f32`);
   if (!fs.existsSync(f)) return null;
   const buf = fs.readFileSync(f);
   return new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);

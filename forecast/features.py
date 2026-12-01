@@ -10,10 +10,14 @@ after it; tests/test_forecast.py checks this by changing future prices and compa
   same hour   price of hour j one day, two days and a week earlier (all before i, since h < 24)
   recent      last hour's price, the last 3 hours, and the last 24 hours (mean, spread, low, high)
               and the last week's mean, all ending at hour i - 1
+  outside     optional: the market operator's forecasts of demand, wind and solar for hour j, as
+              published by hour i (the x_ columns of forecast/outside.py)
 """
 import holidays
 import numpy as np
 import pandas as pd
+
+from . import outside as outside_info
 
 HORIZON = 24
 HISTORY = 168          # hours of history the features need (one week)
@@ -57,11 +61,12 @@ def calendar(times, market):
     })
 
 
-def build(prices_hourly, market, issues):
+def build(prices_hourly, market, issues, outside=None):
     """Feature rows for every issue hour in `issues` (positions in prices_hourly) and horizon 0..23.
 
     Returns (X, y, issue, target): X a DataFrame of features, y the actual price of the target
     hour (NaN where it lies beyond the data), and the positions of the issue and target hours.
+    `outside`: the operators' forecasts (forecast.outside.load), which add the x_ columns.
     """
     p = prices_hourly.to_numpy(dtype=float)
     n = len(p)
@@ -99,4 +104,8 @@ def build(prices_hourly, market, issues):
     times = pd.DatetimeIndex(start + pd.to_timedelta(target, unit="h"))
     X = pd.concat([X, calendar(times, market)], axis=1)
     y = np.where(target < n, p[np.minimum(target, n - 1)], np.nan)
-    return X[CALENDAR_FEATURES + PRICE_FEATURES], y, issue, target
+    X = X[CALENDAR_FEATURES + PRICE_FEATURES]
+    if outside is not None:
+        table = outside_info.Table(outside, start)
+        X = pd.concat([X, outside_info.features(table, issue, target)], axis=1)
+    return X, y, issue, target

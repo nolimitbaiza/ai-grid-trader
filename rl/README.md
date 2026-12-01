@@ -9,7 +9,9 @@ the same information, the same battery, the same books, the same out-of-sample y
 ## The comparison
 
 - **Same information.** Both agents see only past prices and the calendar. The DP agent sees them
-  through the LASSO forecast; the RL agent sees them directly.
+  through the price-only LASSO forecast; the RL agent sees them directly. (The demo's forecast now
+  also uses the grid operators' demand, wind and solar forecasts, which the RL agent doesn't have, so
+  the comparison stays on the price-only one: see [forecast/](../forecast/README.md).)
 - **Same battery and books.** [battery.py](battery.py) mirrors the engine's charge-level grid and
   ledger (round-trip losses, wear per MWh moved, leftover energy valued at the average price).
   `tests/test_rl.py` checks both against `assets/engine.js` itself, and `evaluate.js` re-scores
@@ -39,7 +41,7 @@ Training takes 3–5 minutes per market on a laptop.
 Share of the perfect-hindsight maximum (the engine's exact 15-minute optimum on actual prices),
 after battery wear:
 
-| Market | DP on the trained forecast (demo) | DP on the naive forecast | **RL agent** | RL with other seeds | Rule-based bot |
+| Market | DP on the trained price-only forecast | DP on the naive forecast | **RL agent** | RL with other seeds | Rule-based bot |
 |---|---|---|---|---|---|
 | California | **94.9%** | 90.6% | 92.5% | 92.5–92.7% | −38.7% |
 | Texas | **60.6%** | 53.2% | 48.7% | 34.3–48.7% | −7.6% |

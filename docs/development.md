@@ -72,23 +72,26 @@ node --test tests/engine.test.js
   windows), holding nothing reproduces trading alone exactly, worthless services are never sold and
   very valuable ones always are, decisions use only service prices known at the time, hindsight is
   still the maximum, and the bundled hourly prices match the published averages.
-
-`tests/test_forecast.py` checks the price forecasting (`pip install -r forecast/requirements.txt`,
-then `python -m pytest tests/test_forecast.py`): a forecast's features don't change when every
-price from the forecast hour onwards is rewritten, targets line up with lead times, the naive
-benchmark follows its rule, the price scale round-trips spikes and negative prices, and both
-learned models beat the naive forecast on a known daily pattern.
-
-`tests/test_rl.py` checks the reinforcement-learning agent (same packages): its battery grid and
-books match the engine's (`socGrid()` and `settle()`, run in Node.js), its state uses only past
-prices, its hourly hindsight optimum matches the engine's on hourly prices, and on a known daily
-pattern it learns over 80% of what exact dynamic programming earns.
 - Lifetime: matches a hand-calculated NPV, IRR and payback; more cycling means earlier new cells;
   a tax credit lowers the upfront cost but not O&M; with NREL's model, health follows its fade curve
   and each batch of new cells ages from new.
 - Battery ageing: the port of NREL's LFP model matches NREL's BLAST-Lite on reference charge paths;
   sitting charged and heat cost more; the agent prices both, and every strategy is charged for both.
 - Every AI trade can be explained, with consistent numbers.
+
+`tests/test_forecast.py` checks the price forecasting (`pip install -r forecast/requirements.txt`,
+then `python -m pytest tests/test_forecast.py`): a forecast's features don't change when every
+price from the forecast hour onwards is rewritten, targets line up with lead times, the naive
+benchmark follows its rule, the price scale round-trips spikes and negative prices, and both
+learned models beat the naive forecast on a known daily pattern. For the grid operators' demand,
+wind and solar forecasts: one published after the forecast hour is never used, the latest one
+published before it is, and a missing value falls back to the forecast of the same hour a day
+earlier.
+
+`tests/test_rl.py` checks the reinforcement-learning agent (same packages): its battery grid and
+books match the engine's (`socGrid()` and `settle()`, run in Node.js), its state uses only past
+prices, its hourly hindsight optimum matches the engine's on hourly prices, and on a known daily
+pattern it learns over 80% of what exact dynamic programming earns.
 
 GitHub runs these on every push (see the **Actions** tab), together with the portfolio's site
 checks, run on the whole site with this checkout in place of its copy of AI Grid Trader:
@@ -118,6 +121,8 @@ python tools/build_services.py raw --year 2025  # needs: pip install openpyxl
 python tools/build_markets.py raw-2024 data/history/2024 --year 2024 --all-days   # training history, one
                                                                                   # folder per earlier year
 python tools/build_services.py raw-2024 data/history/2024 --year 2024 --all-days  # its grid-services prices
+python tools/fetch_outside.py raw-outside --year 2025                         # the operators' demand, wind and solar
+python tools/build_outside.py raw-outside --year 2025                         # forecasts (~10 min, ~1.3 GB; optional)
 python -m forecast.backtest && node forecast/evaluate.js                      # retrain the forecasts
 python -m rl.agent && node rl/evaluate.js                                     # the RL comparison (~15 min)
 node grid-services/backtest.js                                                # grid services: hourly vs. fixed (~6 min)
@@ -151,6 +156,8 @@ assets/data/services-*.js   The grid-services price for every hour of the year (
 assets/data/forecast-*.js   The trained model's forecasts for every hour of the year (loaded on demand)
 data/history/<year>/        Earlier years of prices (and grid-services prices), in the same format:
                             what the forecasts train on, and the grid-services backtest's 2024
+data/outside/               The grid operators' demand, wind and solar forecasts, with when each was
+                            published (one file per market and year; inputs to the price forecast)
 forecast/                   Price forecasting in Python: features, models, walk-forward backtest and
                             its results (forecast/README.md)
 rl/                         A reinforcement-learning agent compared with the DP agent (rl/README.md)
@@ -164,6 +171,8 @@ assets/og.png, og-case-study.png  Link-preview images (the demo; the case study)
 tools/fetch_data.py         Downloads a year of public market data
 tools/build_markets.py      Rebuilds the real-price data files
 tools/build_services.py     Rebuilds the grid-services prices (every hour, and the yearly averages)
+tools/fetch_outside.py      Downloads a year of the grid operators' demand, wind and solar forecasts
+tools/build_outside.py      Turns them into data/outside/
 tools/build_og.py           Rebuilds the link-preview images (assets/og.png, og-case-study.png)
 tools/build_demo_loop.py    Records the demo loop on the home page's project card (assets/video/)
 tools/build_project_shot.py Rebuilds the AI Grid Trader phone stills (light and dark)
@@ -176,7 +185,7 @@ tests/engine.test.js        Automated model tests
 tests/test_forecast.py      Forecasting tests (pytest)
 tests/test_rl.py            Reinforcement-learning tests (pytest, uses Node.js for the engine)
 .github/workflows/          test.yml (every push: model, and the site's browser and image checks),
-                            refresh-data.yml (monthly data refresh)
+                            refresh-data.yml (monthly data refresh, operators' forecasts included)
 streamlit_app/              Earlier analyst prototype in Python (Streamlit)
 docs/                       Methodology, user guide and development notes
 LICENSE.md                  PolyForm Noncommercial 1.0.0
